@@ -140,7 +140,7 @@ export default function HomePage() {
         </section>
 
         {/* Feature Grid */}
-        <section className="py-20 border-t border-slate-200/80 bg-white relative">
+        <section id="features" className="py-20 border-t border-slate-200/80 bg-white relative scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-3xl mx-auto mb-16">
               <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-purple-50 text-[#7C248C] border border-purple-200">
@@ -219,7 +219,7 @@ export default function HomePage() {
         </section>
 
         {/* Section 3: How JVM LMS Works */}
-        <section className="py-20 bg-[#F8F5FF] relative border-t border-purple-100/80">
+        <section id="about" className="py-20 bg-[#F8F5FF] relative border-t border-purple-100/80 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             {/* Section Header */}
             <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
@@ -340,7 +340,7 @@ export default function HomePage() {
         </section>
 
         {/* Section 4: Featured Courses */}
-        <section className="py-16 sm:py-20 bg-white relative border-t border-slate-200/80">
+        <section id="courses" className="py-16 sm:py-20 bg-white relative border-t border-slate-200/80 scroll-mt-20">
           <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8">
             {/* Section Header */}
             <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
@@ -392,21 +392,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1">
-                  <Link
-                    href="/login"
-                    className="flex-1 inline-flex items-center justify-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#10162F] text-white text-[10px] font-bold hover:bg-[#4338CA] transition-colors"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-2.5 h-2.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="px-2 py-1.5 rounded-lg bg-[#F8F5FF] text-[#4338CA] border border-[#4338CA]/20 text-[10px] font-bold hover:bg-purple-100 transition-colors"
-                  >
-                    Enroll
-                  </Link>
-                </div>
+
               </div>
 
               {/* Course 2: Data Engineering with Gen AI */}
@@ -443,21 +429,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1">
-                  <Link
-                    href="/login"
-                    className="flex-1 inline-flex items-center justify-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#10162F] text-white text-[10px] font-bold hover:bg-[#4338CA] transition-colors"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-2.5 h-2.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="px-2 py-1.5 rounded-lg bg-[#F8F5FF] text-[#4338CA] border border-[#4338CA]/20 text-[10px] font-bold hover:bg-purple-100 transition-colors"
-                  >
-                    Enroll
-                  </Link>
-                </div>
+
               </div>
 
               {/* Course 3: Basic AI & Machine Learning */}
@@ -494,21 +466,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1">
-                  <Link
-                    href="/login"
-                    className="flex-1 inline-flex items-center justify-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#10162F] text-white text-[10px] font-bold hover:bg-[#4338CA] transition-colors"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-2.5 h-2.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="px-2 py-1.5 rounded-lg bg-[#F8F5FF] text-[#4338CA] border border-[#4338CA]/20 text-[10px] font-bold hover:bg-purple-100 transition-colors"
-                  >
-                    Enroll
-                  </Link>
-                </div>
+
               </div>
 
               {/* Course 4: Advanced AI & Machine Learning */}
@@ -545,21 +503,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1">
-                  <Link
-                    href="/login"
-                    className="flex-1 inline-flex items-center justify-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#10162F] text-white text-[10px] font-bold hover:bg-[#4338CA] transition-colors"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-2.5 h-2.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="px-2 py-1.5 rounded-lg bg-[#F8F5FF] text-[#4338CA] border border-[#4338CA]/20 text-[10px] font-bold hover:bg-purple-100 transition-colors"
-                  >
-                    Enroll
-                  </Link>
-                </div>
+
               </div>
 
               {/* Course 5: Claude AI */}
@@ -596,21 +540,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1">
-                  <Link
-                    href="/login"
-                    className="flex-1 inline-flex items-center justify-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#10162F] text-white text-[10px] font-bold hover:bg-[#4338CA] transition-colors"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-2.5 h-2.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="px-2 py-1.5 rounded-lg bg-[#F8F5FF] text-[#4338CA] border border-[#4338CA]/20 text-[10px] font-bold hover:bg-purple-100 transition-colors"
-                  >
-                    Enroll
-                  </Link>
-                </div>
+
               </div>
 
               {/* Course 6: Gen AI */}
@@ -647,21 +577,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1">
-                  <Link
-                    href="/login"
-                    className="flex-1 inline-flex items-center justify-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#10162F] text-white text-[10px] font-bold hover:bg-[#4338CA] transition-colors"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-2.5 h-2.5" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="px-2 py-1.5 rounded-lg bg-[#F8F5FF] text-[#4338CA] border border-[#4338CA]/20 text-[10px] font-bold hover:bg-purple-100 transition-colors"
-                  >
-                    Enroll
-                  </Link>
-                </div>
+
               </div>
 
             </div>
@@ -669,16 +585,47 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img src="/jvm_logo-bg.png" alt="JVM LMS Logo" className="h-8 w-auto object-contain" />
-            <span className="font-black text-slate-900 text-sm">
-              JVM <span className="jvm-gradient-text">LMS</span>
-            </span>
+      {/* Footer & Contact */}
+      <footer id="contact" className="border-t border-slate-200 bg-white py-12 scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-8 border-b border-slate-100 text-xs text-slate-600">
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <img src="/jvm_logo-bg.png" alt="JVM LMS Logo" className="h-8 w-auto object-contain" />
+                <span className="font-black text-slate-900 text-sm">
+                  JVM <span className="jvm-gradient-text">LMS</span>
+                </span>
+              </div>
+              <p className="text-slate-500 leading-relaxed max-w-xs">
+                Pune&apos;s leading training institute empowering engineers, non-IT graduates, and career changers with practical Data Engineering, AI &amp; Cloud skills.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-[11px]">Campus Address</h4>
+              <p className="text-slate-500 leading-relaxed">
+                Floor 2, S.No: 82, Suman Ankur, Sahyadri Farms, Lalit Estate, Baner, Pune, Maharashtra 411045
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-[11px]">Contact Us</h4>
+              <div className="space-y-1.5">
+                <div>
+                  <a href="tel:+918446284162" className="font-semibold text-slate-700 hover:text-[#7C248C] transition">
+                    +91 84462 84162
+                  </a>
+                </div>
+                <div>
+                  <a href="mailto:infojvminstitute@gmail.com" className="font-semibold text-slate-700 hover:text-[#7C248C] transition">
+                    infojvminstitute@gmail.com
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row items-center gap-4 text-xs text-slate-500">
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <div className="flex items-center gap-3">
               <Link href="/privacy" className="hover:text-[#7C248C] transition font-medium">
                 Privacy Policy
@@ -688,7 +635,6 @@ export default function HomePage() {
                 Terms of Service
               </Link>
             </div>
-            <span>•</span>
             <p>© 2026 JVM LMS. All rights reserved. Built for Academic Excellence.</p>
           </div>
         </div>
