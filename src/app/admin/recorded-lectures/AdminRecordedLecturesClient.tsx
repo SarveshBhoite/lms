@@ -28,6 +28,7 @@ import {
   FileText,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import AdminDriveFoldersManager from "@/components/AdminDriveFoldersManager";
 
 // Google SVG Icon Component
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -150,6 +151,7 @@ export default function AdminRecordedLecturesClient({
     isConnected: boolean;
     email: string | null;
     authUrl?: string | null;
+    accessToken?: string | null;
     rootFolderId: string | null;
     rootFolderName: string | null;
   }>({
@@ -339,6 +341,7 @@ export default function AdminRecordedLecturesClient({
             isConnected: Boolean(data.data.isConnected),
             email: data.data.email || null,
             authUrl: data.data.authUrl || null,
+            accessToken: data.data.accessToken || null,
             rootFolderId: data.data.rootFolderId || null,
             rootFolderName: data.data.rootFolderName || null,
           });
@@ -991,6 +994,80 @@ export default function AdminRecordedLecturesClient({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => {
+                      const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
+                      if (!apiKey || !driveStatus.accessToken) {
+                        showToast("error", "Google Picker API key or Drive token missing.");
+                        return;
+                      }
+                      const openPicker = () => {
+                        const g = (window as any).google;
+                        if (!g?.picker) return;
+                        const view = new g.picker.DocsView()
+                          .setIncludeFolders(true)
+                          .setSelectFolderEnabled(false);
+                        const picker = new g.picker.PickerBuilder()
+                          .addView(view)
+                          .enableFeature(g.picker.Feature.MULTISELECT_ENABLED)
+                          .setAppId("707637680437")
+                          .setOAuthToken(driveStatus.accessToken)
+                          .setDeveloperKey(apiKey)
+                          .setCallback((data: any) => {
+                            if (data.action === g.picker.Action.PICKED && data.docs?.length > 0) {
+                              const pickedDocs = data.docs.filter(
+                                (d: any) => d.mimeType !== "application/vnd.google-apps.folder"
+                              );
+                              if (pickedDocs.length > 0) {
+                                const newItems = pickedDocs.map((d: any) => ({
+                                  id: d.id,
+                                  name: d.name,
+                                  mimeType: d.mimeType,
+                                  isFolder: false,
+                                  size: d.sizeBytes ? String(d.sizeBytes) : null,
+                                }));
+                                setDriveItems((prev) => {
+                                  const existingIds = new Set(prev.map((i) => i.id));
+                                  return [
+                                    ...newItems.filter((n: any) => !existingIds.has(n.id)),
+                                    ...prev,
+                                  ];
+                                });
+                                // Persist picked files to database so they survive refresh and appear for students
+                                fetch("/api/admin/google-drive", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ pickedFiles: newItems }),
+                                }).catch((err) => console.error("Failed to save picked Drive files:", err));
+                                showToast(
+                                  "success",
+                                  `Saved ${pickedDocs.length} file${pickedDocs.length > 1 ? "s" : ""} from Google Drive`
+                                );
+                              }
+                            }
+                          })
+                          .build();
+                        picker.setVisible(true);
+                      };
+
+                      if ((window as any).google?.picker) {
+                        openPicker();
+                      } else {
+                        const script = document.createElement("script");
+                        script.src = "https://apis.google.com/js/api.js";
+                        script.onload = () => {
+                          (window as any).gapi.load("picker", openPicker);
+                        };
+                        document.body.appendChild(script);
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border border-blue-200"
+                  >
+                    <HardDrive className="w-3.5 h-3.5" />
+                    <span>Pick from Google Drive</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => loadDriveFolder(driveCurrentFolder?.id || driveStatus.rootFolderId || undefined)}
                     disabled={driveLoading}
                     className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
@@ -1069,6 +1146,16 @@ export default function AdminRecordedLecturesClient({
           </div>
 
           {/* FOLDER CONTENTS GRID */}
+          {driveStatus.isConnected && (
+            <AdminDriveFoldersManager
+              accessToken={driveStatus.accessToken}
+              onWatchVideo={(file) =>
+                setPreviewDriveFile({ id: file.id, name: file.name, mimeType: file.mimeType })
+              }
+              onToast={showToast}
+            />
+          )}
+
           {!driveStatus.isConnected ? (
             <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-4 shadow-xs">
               <div className="w-16 h-16 mx-auto rounded-3xl bg-purple-50 text-purple-600 flex items-center justify-center">

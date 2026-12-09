@@ -17,11 +17,11 @@ export function getGoogleDriveOAuthUrl(userId: string): string {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const redirectUri = `${baseUrl}/api/auth/google-drive/callback`;
 
-  // Request drive.readonly + email profile scopes
+  // Request drive.file + email profile scopes
   const scopes = [
     "https://www.googleapis.com/auth/userinfo.email",
     "https://www.googleapis.com/auth/userinfo.profile",
-    "https://www.googleapis.com/auth/drive.readonly",
+    "https://www.googleapis.com/auth/drive.file",
   ].join(" ");
 
   const params = new URLSearchParams({
@@ -150,7 +150,10 @@ export async function listGoogleDriveFolder(
 }> {
   const targetParent = folderId && folderId !== "root" ? folderId : "root";
 
-  let query = `'${targetParent}' in parents and trashed = false`;
+  let query =
+    targetParent === "root"
+      ? `trashed = false and mimeType != 'application/vnd.google-apps.folder'`
+      : `'${targetParent}' in parents and trashed = false`;
   if (search && search.trim()) {
     query += ` and name contains '${search.replace(/'/g, "\\'")}'`;
   }

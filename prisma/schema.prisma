@@ -633,10 +633,21 @@ model AdminGoogleDriveAccount {
   expiresAt      DateTime?
   rootFolderId   String?   // Optional: default root folder selected by admin
   rootFolderName String?
+  pickedFiles    Json?     // Persisted list of files picked via Google Picker (for drive.file scope)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DriveFolder {
+  id         String   @id @default(cuid())
+  name       String
+  batchIds   String[] // Empty = no batch restriction; otherwise restricted to these batch IDs
+  studentIds String[] // Specific student user IDs allowed access
+  files      Json     @default("[]") // Array of { id, name, mimeType, size }
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model DriveFolderMapping {

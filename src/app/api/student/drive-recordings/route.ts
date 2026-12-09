@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import {
-  getValidDriveAccessToken,
-  listGoogleDriveFolder,
-} from "@/lib/googleDrive";
+import { getValidDriveAccessToken } from "@/lib/googleDrive";
 import prisma from "@/lib/prisma";
 
-// GET: Allows enrolled students (or admin/trainer) to view Drive directory
+// GET: Allows enrolled students (or admin/trainer) to view Drive folders & videos
 export async function GET(req: NextRequest) {
   try {
     const session = await getSession();
@@ -19,11 +16,10 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const folderId = searchParams.get("folderId") || undefined;
-    const search = searchParams.get("search") || undefined;
+    const search = searchParams.get("search")?.trim().toLowerCase() || "";
 
     // Get active Google Drive connection
     const tokenInfo = await getValidDriveAccessToken();
-
     if (!tokenInfo) {
       return NextResponse.json({
         success: true,
@@ -36,24 +32,88 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Determine target folder.
-    // If student didn't supply folderId, default to admin's configured rootFolderId or 'root'
-    const targetFolder = folderId || tokenInfo.rootFolderId || "root";
+    // Determine student's enrolled batchIds
+    let studentBatchIds: string[] = [];
+    const isPrivileged = session.role === "ADMIN" || session.role === "TRAINER";
 
-    const { currentFolder, items } = await listGoogleDriveFolder(
-      tokenInfo.accessToken,
-      targetFolder,
-      search
-    );
+    if (!isPrivileged) {
+      const [batchStudents, enrollments] = await Promise.all([
+        prisma.batchStudent.findMany({
+          where: { userId: session.userId },
+          select: { batchId: true },
+        }),
+        prisma.enrollment.findMany({
+          where: { userId: session.userId, status: "ACTIVE" },
+          select: { batchId: true },
+        }),
+      ]);
+      studentBatchIds = Array.from(
+        new Set([
+          ...batchStudents.map((b) => b.batchId),
+          ...(enrollments.map((e) => e.batchId).filter(Boolean) as string[]),
+        ])
+      );
+    }
+
+    const hasFolderAccess = (folder: { batchIds: string[]; studentIds: string[] }) => {
+      if (isPrivileged) return true;
+      const noRestrictions = folder.batchIds.length === 0 && folder.studentIds.length === 0;
+      if (noRestrictions) return true;
+      if (folder.studentIds.includes(session.userId)) return true;
+      if (folder.batchIds.some((bId) => studentBatchIds.includes(bId))) return true;
+      return false;
+    };
+
+    // If a specific LMS DriveFolder is requested
+    if (folderId && folderId !== "root") {
+      const folder = await prisma.driveFolder.findUnique({
+        where: { id: folderId },
+      });
+
+      if (folder && hasFolderAccess(folder)) {
+        let folderFiles = Array.isArray(folder.files) ? (folder.files as any[]) : [];
+        if (search) {
+          folderFiles = folderFiles.filter((f: any) =>
+            f?.name?.toLowerCase().includes(search)
+          );
+        }
+        return NextResponse.json({
+          success: true,
+          data: {
+            isConfigured: true,
+            rootFolderId: "root",
+            rootFolderName: "Drive Archive",
+            currentFolder: { id: folder.id, name: folder.name },
+            items: folderFiles,
+          },
+        });
+      }
+    }
+
+    // Root view: list all accessible DriveFolders
+    const allFolders = await prisma.driveFolder.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+
+    const accessibleFolders = allFolders
+      .filter(hasFolderAccess)
+      .filter((f) => !search || f.name.toLowerCase().includes(search))
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        mimeType: "application/vnd.google-apps.folder",
+        isFolder: true,
+        size: `${Array.isArray(f.files) ? f.files.length : 0} videos`,
+      }));
 
     return NextResponse.json({
       success: true,
       data: {
         isConfigured: true,
-        rootFolderId: tokenInfo.rootFolderId,
-        rootFolderName: tokenInfo.rootFolderName,
-        currentFolder,
-        items,
+        rootFolderId: "root",
+        rootFolderName: "Drive Archive",
+        currentFolder: { id: "root", name: "Drive Archive" },
+        items: accessibleFolders,
       },
     });
   } catch (err: any) {
