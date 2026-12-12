@@ -994,16 +994,31 @@ export default function StudentRecordedLecturesClient({
                   className="max-w-full max-h-[75vh] object-contain p-2"
                 />
               ) : previewDriveFile.mimeType?.includes("video") || previewDriveFile.name.match(/\.(mp4|mkv|webm|mov)$/i) ? (
-                <video
-                  key={previewDriveFile.id}
-                  src={`/api/drive/stream/${previewDriveFile.id}`}
-                  controls
-                  autoPlay
-                  controlsList="nodownload"
-                  className="w-full h-full object-contain"
-                >
-                  Your browser does not support HTML5 video streaming.
-                </video>
+                (previewDriveFile as any).useIframeFallback ? (
+                  <iframe
+                    src={`https://drive.google.com/file/d/${previewDriveFile.id}/preview`}
+                    title={previewDriveFile.name}
+                    className="w-full h-full border-0"
+                    allow="autoplay; fullscreen"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    key={previewDriveFile.id}
+                    src={`/api/drive/stream/${previewDriveFile.id}`}
+                    controls
+                    autoPlay
+                    controlsList="nodownload"
+                    onError={() =>
+                      setPreviewDriveFile((prev) =>
+                        prev ? ({ ...prev, useIframeFallback: true } as any) : null
+                      )
+                    }
+                    className="w-full h-full object-contain"
+                  >
+                    Your browser does not support HTML5 video streaming.
+                  </video>
+                )
               ) : (
                 <iframe
                   src={`https://drive.google.com/file/d/${previewDriveFile.id}/preview`}
