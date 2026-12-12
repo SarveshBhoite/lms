@@ -40,6 +40,7 @@ export async function GET(
 
     if (!googleDriveRes.ok && googleDriveRes.status !== 206) {
       const errorText = await googleDriveRes.text();
+      console.error("Google Drive Stream Error:", googleDriveRes.status, errorText);
       return new NextResponse(`Google Drive Stream Error: ${errorText}`, {
         status: googleDriveRes.status,
       });
