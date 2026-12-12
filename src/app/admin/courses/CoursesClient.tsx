@@ -955,14 +955,15 @@ export default function CoursesClient({
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700">Duration (Hours) *</label>
                   <input
-                    type="number"
-                    min={1}
-                    max={1000}
+                    type="text"
+                    inputMode="numeric"
                     required
-                    value={formData.durationHours}
-                    onChange={(e) =>
-                      setFormData({ ...formData, durationHours: Number(e.target.value) })
-                    }
+                    placeholder="e.g. 10"
+                    value={formData.durationHours === 0 ? "" : formData.durationHours}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "");
+                      setFormData({ ...formData, durationHours: val === "" ? 0 : Number(val) });
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
                   />
                 </div>

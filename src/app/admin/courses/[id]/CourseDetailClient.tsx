@@ -1085,20 +1085,20 @@ export default function CourseDetailClient({
                   className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs space-y-3"
                 >
                   {/* Module Header Bar */}
-                  <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
+                  <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
                         {mIdx + 1}
                       </div>
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-sm">{m.title}</h3>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-bold text-slate-900 text-sm break-words">{m.title}</h3>
                         {m.description && (
-                          <p className="text-xs text-slate-500 line-clamp-1">{m.description}</p>
+                          <p className="text-xs text-slate-500 line-clamp-2 break-words mt-0.5">{m.description}</p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <span className="text-[11px] font-mono text-slate-400">
                         {m.lessons.length} lessons
                       </span>
@@ -1124,9 +1124,9 @@ export default function CourseDetailClient({
                       {/* Add Lesson to this module -> Navigate to Full HTML Studio */}
                       <Link
                         href={`/admin/courses/${course.id}/modules/${m.id}/lessons/create`}
-                        className="px-3 py-1.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold text-xs flex items-center gap-1 transition shadow-xs hover:scale-[1.02]"
+                        className="px-3 py-1.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold text-xs flex items-center gap-1 transition shadow-xs hover:scale-[1.02] shrink-0 whitespace-nowrap"
                       >
-                        <Plus className="w-3.5 h-3.5" /> HTML Lesson Studio
+                        <Plus className="w-3.5 h-3.5 shrink-0" /> HTML Lesson Studio
                       </Link>
 
                       {/* Edit Module */}
@@ -2222,13 +2222,15 @@ export default function CourseDetailClient({
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700">Duration (Minutes) *</label>
                   <input
-                    type="number"
-                    min={1}
+                    type="text"
+                    inputMode="numeric"
                     required
-                    value={lessonForm.durationMinutes}
-                    onChange={(e) =>
-                      setLessonForm({ ...lessonForm, durationMinutes: Number(e.target.value) })
-                    }
+                    placeholder="e.g. 15"
+                    value={lessonForm.durationMinutes === 0 ? "" : lessonForm.durationMinutes}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "");
+                      setLessonForm({ ...lessonForm, durationMinutes: val === "" ? 0 : Number(val) });
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
                   />
                 </div>
@@ -2909,14 +2911,15 @@ export default function CourseDetailClient({
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700">Duration (Hours) *</label>
                   <input
-                    type="number"
-                    min={1}
-                    max={1000}
+                    type="text"
+                    inputMode="numeric"
                     required
-                    value={courseFormData.durationHours}
-                    onChange={(e) =>
-                      setCourseFormData({ ...courseFormData, durationHours: Number(e.target.value) })
-                    }
+                    placeholder="e.g. 10"
+                    value={courseFormData.durationHours === 0 ? "" : courseFormData.durationHours}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "");
+                      setCourseFormData({ ...courseFormData, durationHours: val === "" ? 0 : Number(val) });
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
                   />
                 </div>

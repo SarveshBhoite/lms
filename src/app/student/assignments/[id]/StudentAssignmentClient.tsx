@@ -161,7 +161,14 @@ export default function StudentAssignmentClient({
       return;
     }
     try {
-      new URL(linkInput.trim());
+      const parsed = new URL(linkInput.trim());
+      if (
+        (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+        !parsed.hostname.includes(".")
+      ) {
+        showToast("error", "Please enter a valid web URL (e.g. https://github.com/...)");
+        return;
+      }
     } catch {
       showToast("error", "Invalid URL format. Please start with http:// or https://");
       return;
