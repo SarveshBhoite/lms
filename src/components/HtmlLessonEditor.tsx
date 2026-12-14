@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import GoogleDriveVideoUploader from "./GoogleDriveVideoUploader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -220,33 +221,41 @@ export default function HtmlLessonEditor({
 
   // Upload file resource for this lesson to Cloudinary
   const handleAddLessonResource = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     setUploadingResource(true);
     try {
-      const data = new FormData();
-      data.append("file", file);
+      const uploadedResources: LessonResource[] = [];
+      for (const file of files) {
+        const data = new FormData();
+        data.append("file", file);
 
-      const res = await fetch("/api/upload/resource", {
-        method: "POST",
-        body: data,
-      });
+        const res = await fetch("/api/upload/resource", {
+          method: "POST",
+          body: data,
+        });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to upload resource file");
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || `Failed to upload "${file.name}"`);
+        }
+
+        uploadedResources.push({
+          title: file.name,
+          fileType: file.type || "FILE",
+          fileSize: file.size,
+          fileUrl: json.url,
+        });
       }
 
-      const newRes: LessonResource = {
-        title: file.name,
-        fileType: file.type || "FILE",
-        fileSize: file.size,
-        fileUrl: json.url,
-      };
-
-      setResources((prev) => [...prev, newRes]);
-      showToast("success", `Resource "${file.name}" uploaded for this lesson!`);
+      setResources((prev) => [...prev, ...uploadedResources]);
+      showToast(
+        "success",
+        uploadedResources.length === 1
+          ? `Resource "${uploadedResources[0].title}" uploaded for this lesson!`
+          : `${uploadedResources.length} resources uploaded for this lesson!`
+      );
     } catch (err: any) {
       showToast("error", err.message || "Failed to upload resource");
     } finally {
@@ -698,15 +707,28 @@ export default function HtmlLessonEditor({
               ) : (
                 <Plus className="w-4 h-4" />
               )}
-              <span>{uploadingResource ? "Uploading to Cloudinary..." : "Upload Lesson Resource"}</span>
+              <span>{uploadingResource ? "Uploading to Cloud..." : "Upload Lesson Resource"}</span>
               <input
                 type="file"
+                multiple
                 disabled={uploadingResource}
                 onChange={handleAddLessonResource}
                 className="hidden"
               />
             </label>
           </div>
+
+          <GoogleDriveVideoUploader
+            multiple={true}
+            onUploaded={(videos) => {
+              const newResources = videos.map((v) => ({
+                title: v.name,
+                fileUrl: v.url,
+                fileType: "video/mp4",
+              }));
+              setResources((prev) => [...prev, ...newResources]);
+            }}
+          />
 
           {resources.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">

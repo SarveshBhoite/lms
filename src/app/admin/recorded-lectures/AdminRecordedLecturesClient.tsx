@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import AdminDriveFoldersManager from "@/components/AdminDriveFoldersManager";
+import GoogleDriveVideoUploader from "@/components/GoogleDriveVideoUploader";
 
 // Google SVG Icon Component
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -1442,6 +1443,19 @@ export default function AdminRecordedLecturesClient({
 
               {/* Video Source Choice Tabs */}
               <div className="space-y-2 pt-2 border-t border-slate-100">
+                <GoogleDriveVideoUploader
+                  multiple={false}
+                  compact={true}
+                  onUploaded={(videos) => {
+                    if (videos[0]) {
+                      setFormData((prev) => ({
+                        ...prev,
+                        videoUrl: videos[0].url,
+                      }));
+                      showToast("success", `Video "${videos[0].name}" uploaded to Google Drive!`);
+                    }
+                  }}
+                />
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 uppercase font-mono tracking-wider">
                     Video Source *

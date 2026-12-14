@@ -119,34 +119,42 @@ export default function StudentAssignmentClient({
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fileType: "FILE" | "IMAGE") => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     setUploadingFile(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("category", "assignments");
+      const uploadedAssets: AttachedAsset[] = [];
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("category", "assignments");
 
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "File upload failed");
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || `File "${file.name}" upload failed`);
+        }
+
+        uploadedAssets.push({
+          id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          url: data.url,
+          name: file.name,
+          type: fileType,
+        });
       }
 
-      const newAsset: AttachedAsset = {
-        id: `upload-${Date.now()}`,
-        url: data.url,
-        name: file.name,
-        type: fileType,
-      };
-
-      setAttachedAssets((prev) => [...prev, newAsset]);
-      showToast("success", `File "${file.name}" uploaded successfully!`);
+      setAttachedAssets((prev) => [...prev, ...uploadedAssets]);
+      showToast(
+        "success",
+        uploadedAssets.length === 1
+          ? `File "${uploadedAssets[0].name}" uploaded successfully!`
+          : `${uploadedAssets.length} files uploaded successfully!`
+      );
     } catch (err: any) {
       showToast("error", err.message || "Failed to upload file");
     } finally {
@@ -585,6 +593,7 @@ export default function StudentAssignmentClient({
                   type="file"
                   id="pdf-upload"
                   accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar,.txt"
+                  multiple
                   onChange={(e) => handleFileUpload(e, "FILE")}
                   className="hidden"
                   disabled={uploadingFile}
@@ -623,6 +632,7 @@ export default function StudentAssignmentClient({
                   type="file"
                   id="image-upload"
                   accept="image/*"
+                  multiple
                   onChange={(e) => handleFileUpload(e, "IMAGE")}
                   className="hidden"
                   disabled={uploadingFile}
