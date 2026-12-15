@@ -14,7 +14,7 @@ export default async function StudentCoursesPage() {
 
   const [enrollments, courseProgresses] = await Promise.all([
     prisma.enrollment.findMany({
-      where: { userId: studentId, status: "ACTIVE", course: { status: "PUBLISHED" } },
+      where: { userId: studentId, status: { in: ["ACTIVE", "COMPLETED"] }, course: { status: "PUBLISHED" } },
       include: {
         course: {
           include: {
