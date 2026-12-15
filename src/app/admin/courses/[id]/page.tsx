@@ -130,7 +130,7 @@ export default async function AdminCourseDetailPage({
     }),
     prisma.user.findMany({
       where: {
-        role: { in: ["TRAINER", "ADMIN"] },
+        role: "TRAINER",
         isActive: true,
       },
       select: {

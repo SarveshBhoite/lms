@@ -254,6 +254,7 @@ export default function CourseDetailClient({
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
   const [isBulkEnrollModalOpen, setIsBulkEnrollModalOpen] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState(allStudents[0]?.id || "");
+  const [enrollStudentSearch, setEnrollStudentSearch] = useState("");
   const [selectedBatchId, setSelectedBatchId] = useState(initialCourse.batches[0]?.id || "");
   const [selectedBulkStudentIds, setSelectedBulkStudentIds] = useState<string[]>([]);
   const [studentSearchFilter, setStudentSearchFilter] = useState("");
@@ -2495,21 +2496,39 @@ export default function CourseDetailClient({
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Select Student *</label>
                 {allStudents.filter((s) => !course.enrollments.some((e) => e.user.id === s.id)).length > 0 ? (
-                  <select
-                    required
-                    value={selectedStudentId}
-                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
-                  >
-                    <option value="" disabled>-- Select an unenrolled student --</option>
-                    {allStudents
-                      .filter((s) => !course.enrollments.some((e) => e.user.id === s.id))
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.email})
-                        </option>
-                      ))}
-                  </select>
+                    <div className="space-y-2">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                        <input
+                          type="text"
+                          placeholder="Search student by name or email..."
+                          value={enrollStudentSearch}
+                          onChange={(e) => setEnrollStudentSearch(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
+                        />
+                      </div>
+                      <select
+                        required
+                        value={selectedStudentId}
+                        onChange={(e) => setSelectedStudentId(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                      >
+                        <option value="" disabled>-- Select an unenrolled student --</option>
+                        {allStudents
+                          .filter((s) => !course.enrollments.some((e) => e.user.id === s.id))
+                          .filter(
+                            (s) =>
+                              !enrollStudentSearch.trim() ||
+                              s.name.toLowerCase().includes(enrollStudentSearch.toLowerCase()) ||
+                              s.email.toLowerCase().includes(enrollStudentSearch.toLowerCase())
+                          )
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name} ({s.email})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
                 ) : (
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
                     All registered students are already enrolled in this course!

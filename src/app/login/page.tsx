@@ -217,13 +217,6 @@ export default function LoginPage() {
             </p>
           </div>
         </div>
-
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Need a new student account?{" "}
-          <Link href="/register" className="font-bold text-indigo-600 hover:text-indigo-700 transition">
-            Create Student Profile
-          </Link>
-        </p>
       </div>
     </div>
   );
