@@ -32,7 +32,7 @@ export default async function StudentDashboardPage() {
       select: { batchId: true },
     }),
     prisma.enrollment.findMany({
-      where: { userId: studentId, status: "ACTIVE" },
+      where: { userId: studentId, status: "ACTIVE", course: { status: "PUBLISHED" } },
       select: { batchId: true, courseId: true },
     }),
   ]);

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const studentId = session.userId;
 
     const enrollments = await prisma.enrollment.findMany({
-      where: { userId: studentId, status: "ACTIVE" },
+      where: { userId: studentId, status: "ACTIVE", course: { status: "PUBLISHED" } },
       include: {
         course: {
           include: {

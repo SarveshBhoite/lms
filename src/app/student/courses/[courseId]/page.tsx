@@ -134,7 +134,7 @@ export default async function StudentCourseDetailPage({ params }: { params: Prom
     },
   });
 
-  if (!course) {
+  if (!course || (course.status !== "PUBLISHED" && session.role !== "ADMIN")) {
     notFound();
   }
 
