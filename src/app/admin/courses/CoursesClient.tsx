@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import RichHtmlDescriptionInput from "@/components/RichHtmlDescriptionInput";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -987,14 +988,11 @@ export default function CoursesClient({
 
               {/* Description */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Full Description *</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Comprehensive description of what the course covers..."
+                <label className="font-bold text-slate-700">Full Description (Supports Styled HTML) *</label>
+                <RichHtmlDescriptionInput
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                  onChange={(val) => setFormData({ ...formData, description: val })}
+                  rows={4}
                 />
               </div>
 

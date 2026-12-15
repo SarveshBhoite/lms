@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import RichHtmlDescriptionInput from "@/components/RichHtmlDescriptionInput";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -1310,9 +1311,16 @@ export default function CourseDetailClient({
               {/* Course Description */}
               <div className="pt-4 border-t border-slate-100 space-y-2">
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">About Course</h4>
-                <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed">
-                  {course.description}
-                </p>
+                {course.description && /<[a-z][\s\S]*>/i.test(course.description) ? (
+                  <div
+                    className="text-xs text-slate-600 leading-relaxed prose prose-sm max-w-none overflow-hidden break-words [&_*]:max-w-full [&_table]:w-full [&_table]:block [&_table]:overflow-x-auto"
+                    dangerouslySetInnerHTML={{ __html: course.description }}
+                  />
+                ) : (
+                  <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed break-words">
+                    {course.description}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -2962,13 +2970,11 @@ export default function CourseDetailClient({
 
               {/* Description */}
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Full Description *</label>
-                <textarea
-                  rows={3}
-                  required
+                <label className="font-bold text-slate-700">Full Description (Supports Styled HTML) *</label>
+                <RichHtmlDescriptionInput
                   value={courseFormData.description}
-                  onChange={(e) => setCourseFormData({ ...courseFormData, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                  onChange={(val) => setCourseFormData({ ...courseFormData, description: val })}
+                  rows={4}
                 />
               </div>
 

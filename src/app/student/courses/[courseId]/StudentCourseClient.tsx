@@ -1118,9 +1118,16 @@ export default function StudentCourseClient({
               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">About {course.title}</h2>
             </div>
 
-            <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line font-normal">
-              {course.description || "Comprehensive academic course covering industry-aligned fundamentals and advanced topics."}
-            </p>
+            {course.description && /<[a-z][\s\S]*>/i.test(course.description) ? (
+              <div
+                className="text-slate-600 text-sm leading-relaxed prose prose-sm max-w-none overflow-hidden break-words [&_*]:max-w-full [&_table]:w-full [&_table]:block [&_table]:overflow-x-auto"
+                dangerouslySetInnerHTML={{ __html: course.description }}
+              />
+            ) : (
+              <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line font-normal break-words">
+                {course.description || "Comprehensive academic course covering industry-aligned fundamentals and advanced topics."}
+              </p>
+            )}
 
             {/* Quick Stats Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
