@@ -872,7 +872,10 @@ export default function HtmlLessonEditor({
                   </button>
                 </div>
 
-                {quizForm.questions.map((q, qIdx) => (
+                {quizForm.questions
+                  .map((q, qIdx) => ({ q, qIdx }))
+                  .reverse()
+                  .map(({ q, qIdx }) => (
                   <div key={qIdx} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                     <div className="flex justify-between items-center">
                       <span className="font-bold text-[#7C248C] font-mono text-xs">Question {qIdx + 1}</span>

@@ -509,6 +509,7 @@ export default function StudentLessonPlayerClient({
             </div>
 
             {lessonQuizResult ? (
+              <div className="space-y-4">
               <div
                 className={`p-5 rounded-2xl border flex items-center justify-between text-xs ${
                   lessonQuizResult.isPassed
@@ -541,6 +542,67 @@ export default function StudentLessonPlayerClient({
                     Retake Assessment
                   </button>
                 )}
+              </div>
+              {Object.keys(lessonQuizAnswers).length > 0 && (
+                <div className="mt-4 space-y-3">
+                  <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                    Answer Review
+                  </h4>
+                  {currentLesson.quiz.questions.map((q: any, qIdx: number) => {
+                    const userAns = lessonQuizAnswers[q.id];
+                    const selectedIds = Array.isArray(userAns) ? userAns : userAns ? [userAns] : [];
+                    const correctOpts = (q.options || []).filter((o: any) => o.isCorrect);
+                    const correctIds = correctOpts.map((o: any) => o.id);
+                    const isQCorrect =
+                      correctIds.length > 0 &&
+                      selectedIds.length === correctIds.length &&
+                      correctIds.every((id: string) => selectedIds.includes(id));
+
+                    const selectedTexts = (q.options || [])
+                      .filter((o: any) => selectedIds.includes(o.id))
+                      .map((o: any) => o.text)
+                      .join(", ");
+                    const correctTexts = correctOpts.map((o: any) => o.text).join(", ");
+
+                    return (
+                      <div
+                        key={q.id}
+                        className={`p-3.5 rounded-2xl border text-xs space-y-1.5 ${
+                          isQCorrect
+                            ? "bg-emerald-50/50 border-emerald-200"
+                            : "bg-rose-50/50 border-rose-200"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2 font-bold text-slate-900">
+                          <span>
+                            {qIdx + 1}. {q.question}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                              isQCorrect
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-rose-100 text-rose-700"
+                            }`}
+                          >
+                            {isQCorrect ? "Correct" : "Wrong"}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          <strong>Your Answer:</strong>{" "}
+                          <span className={isQCorrect ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold"}>
+                            {selectedTexts || "Not answered"}
+                          </span>
+                        </div>
+                        {!isQCorrect && correctTexts && (
+                          <div className="text-[11px] text-emerald-700">
+                            <strong>Correct Answer:</strong> <span className="font-semibold">{correctTexts}</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               </div>
             ) : (
               <div className="space-y-6">

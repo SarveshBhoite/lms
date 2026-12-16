@@ -60,7 +60,7 @@ export default async function StudentDashboardPage() {
       select: { name: true, email: true },
     }),
     prisma.enrollment.findMany({
-      where: { userId: studentId, status: { in: ["ACTIVE", "COMPLETED"] }, course: { status: "PUBLISHED" } },
+      where: { userId: studentId, status: "ACTIVE", course: { status: "PUBLISHED" } },
       include: {
         course: {
           include: {

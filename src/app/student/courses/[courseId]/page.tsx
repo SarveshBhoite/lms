@@ -13,7 +13,7 @@ export default async function StudentCourseDetailPage({ params }: { params: Prom
   const studentId = session.userId;
 
   const enrollment = await prisma.enrollment.findFirst({
-    where: { userId: studentId, courseId, status: "ACTIVE" },
+    where: { userId: studentId, courseId, status: { in: ["ACTIVE", "COMPLETED"] } },
     include: {
       batch: { select: { id: true, name: true, startDate: true, endDate: true } },
     },
