@@ -1227,7 +1227,7 @@ export default function EnrollmentsClient({
               <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-2">
                 <div className="font-bold text-[#7C248C] uppercase text-[10px]">Status & Certification</div>
                 <div className="flex items-center justify-between">
-                  <span>Current Status:</span>
+                  <span className="text-slate-600">Current Status:</span>
                   {getStatusBadge(viewingEnrollment.status === "COMPLETED" ? "COMPLETED" : "ACTIVE")}
                 </div>
                 {viewingEnrollment.status === "COMPLETED" && (
@@ -1254,13 +1254,13 @@ export default function EnrollmentsClient({
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
                 <div className="font-bold text-slate-400 uppercase text-[10px]">Learning Progress</div>
                 <div className="flex justify-between items-center text-xs">
-                  <span>Completed Lessons:</span>
+                  <span className="text-slate-600">Completed Lessons:</span>
                   <strong className="text-slate-900">
                     {viewingEnrollment.progress.completedLessonsCount} / {viewingEnrollment.progress.totalLessonsCount}
                   </strong>
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span>Progress Percentage:</span>
+                  <span className="text-slate-600">Progress Percentage:</span>
                   <strong className="text-purple-700 font-bold">
                     {viewingEnrollment.progress.progressPercent.toFixed(0)}%
                   </strong>

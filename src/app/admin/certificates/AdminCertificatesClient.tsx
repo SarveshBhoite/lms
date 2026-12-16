@@ -376,7 +376,7 @@ export default function AdminCertificatesClient({
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Tamper-Proof Cryptographic Signature
                 </div>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
-                  This credential is authenticated against the JVM Institute blockchain-aligned verification protocol with high-resolution digital image rendering.
+                  This credential is authenticated against the JVM Institute digital verification registry with high-resolution digital image rendering.
                 </p>
                 <div className="pt-2">
                   <Link
