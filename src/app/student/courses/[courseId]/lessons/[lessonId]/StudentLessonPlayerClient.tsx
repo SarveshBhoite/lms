@@ -157,7 +157,11 @@ export default function StudentLessonPlayerClient({
 
   // In-Lesson Quiz state
   const [lessonQuizAnswers, setLessonQuizAnswers] = useState<Record<string, any>>({});
-  const [lessonQuizResult, setLessonQuizResult] = useState<{ score: number; isPassed: boolean } | null>(() => {
+  const [lessonQuizResult, setLessonQuizResult] = useState<{
+    score: number;
+    isPassed: boolean;
+    breakdown?: { questionId: string; isCorrect: boolean; correctAnswerText: string }[];
+  } | null>(() => {
     return currentLesson.quiz?.quizAttempts?.[0] || null;
   });
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
@@ -551,24 +555,26 @@ export default function StudentLessonPlayerClient({
                   {currentLesson.quiz.questions.map((q: any, qIdx: number) => {
                     const userAns = lessonQuizAnswers[q.id];
                     const selectedIds = Array.isArray(userAns) ? userAns : userAns ? [userAns] : [];
-                    const correctOpts = (q.options || []).filter((o: any) => o.isCorrect);
-                    const correctIds = correctOpts.map((o: any) => o.id);
-                    const isQCorrect =
-                      correctIds.length > 0 &&
-                      selectedIds.length === correctIds.length &&
-                      correctIds.every((id: string) => selectedIds.includes(id));
+                    const hasUserAns = selectedIds.length > 0 || (typeof userAns === "string" && userAns.trim().length > 0);
+                    const serverItem = lessonQuizResult.breakdown?.find((b) => b.questionId === q.id);
+                    const isQCorrect = Boolean(serverItem?.isCorrect);
 
-                    const selectedTexts = (q.options || [])
-                      .filter((o: any) => selectedIds.includes(o.id))
-                      .map((o: any) => o.text)
-                      .join(", ");
-                    const correctTexts = correctOpts.map((o: any) => o.text).join(", ");
+                    const selectedTexts =
+                      typeof userAns === "string" && !(q.options || []).some((o: any) => o.id === userAns)
+                        ? userAns
+                        : (q.options || [])
+                            .filter((o: any) => selectedIds.includes(o.id))
+                            .map((o: any) => o.text)
+                            .join(", ");
+                    const correctTexts = serverItem?.correctAnswerText || "";
 
                     return (
                       <div
                         key={q.id}
                         className={`p-3.5 rounded-2xl border text-xs space-y-1.5 ${
-                          isQCorrect
+                          !hasUserAns
+                            ? "bg-slate-50 border-slate-200"
+                            : isQCorrect
                             ? "bg-emerald-50/50 border-emerald-200"
                             : "bg-rose-50/50 border-rose-200"
                         }`}
@@ -577,23 +583,27 @@ export default function StudentLessonPlayerClient({
                           <span>
                             {qIdx + 1}. {q.question}
                           </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                              isQCorrect
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-rose-100 text-rose-700"
-                            }`}
-                          >
-                            {isQCorrect ? "Correct" : "Wrong"}
-                          </span>
+                          {hasUserAns && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                isQCorrect
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-rose-100 text-rose-700"
+                              }`}
+                            >
+                              {isQCorrect ? "Correct" : "Wrong"}
+                            </span>
+                          )}
                         </div>
-                        <div className="text-[11px] text-slate-600">
-                          <strong>Your Answer:</strong>{" "}
-                          <span className={isQCorrect ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold"}>
-                            {selectedTexts || "Not answered"}
-                          </span>
-                        </div>
-                        {!isQCorrect && correctTexts && (
+                        {hasUserAns && (
+                          <div className="text-[11px] text-slate-600">
+                            <strong>Your Answer:</strong>{" "}
+                            <span className={isQCorrect ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold"}>
+                              {selectedTexts}
+                            </span>
+                          </div>
+                        )}
+                        {(!hasUserAns || !isQCorrect) && correctTexts && (
                           <div className="text-[11px] text-emerald-700">
                             <strong>Correct Answer:</strong> <span className="font-semibold">{correctTexts}</span>
                           </div>

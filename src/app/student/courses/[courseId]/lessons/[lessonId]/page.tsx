@@ -18,7 +18,7 @@ export default async function StudentLessonViewPage({
 
   // Verify enrollment
   const enrollment = await prisma.enrollment.findFirst({
-    where: { userId: studentId, courseId, status: "ACTIVE" },
+    where: { userId: studentId, courseId, status: { in: ["ACTIVE", "COMPLETED"] } },
   });
 
   if (!enrollment && session.role !== "ADMIN") {

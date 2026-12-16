@@ -203,6 +203,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         earnedMarks,
         maxMarks,
         lessonId: quiz.lessonId,
+        breakdown: quiz.questions.map((q) => {
+          const qa = questionAnswers.find((a) => a.questionId === q.id);
+          const correctText =
+            q.type === "SHORT_ANSWER" || q.type === "FILL_BLANK"
+              ? q.correctAnswerText || ""
+              : q.options
+                  .filter((o) => o.isCorrect)
+                  .map((o) => o.text)
+                  .join(", ");
+          return {
+            questionId: q.id,
+            isCorrect: Boolean(qa?.isCorrect),
+            correctAnswerText: correctText,
+          };
+        }),
       },
     });
   } catch (error: any) {
