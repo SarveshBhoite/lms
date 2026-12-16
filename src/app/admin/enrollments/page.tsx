@@ -126,6 +126,9 @@ export default async function AdminEnrollmentsPage() {
           completedLessonsCount,
           totalLessonsCount,
           progressPercent,
+          isCompleted:
+            progress?.isCompleted ||
+            (totalLessonsCount > 0 && completedLessonsCount >= totalLessonsCount),
         },
         batch: enr.batch
           ? {
@@ -141,19 +144,6 @@ export default async function AdminEnrollmentsPage() {
               issueDate: certificate.issueDate.toISOString(),
             }
           : null,
-        progress: progress
-          ? {
-              completedLessonsCount: progress.completedLessonsCount,
-              totalLessonsCount: progress.totalLessonsCount,
-              progressPercent: progress.progressPercent,
-              isCompleted: progress.isCompleted,
-            }
-          : {
-              completedLessonsCount: 0,
-              totalLessonsCount: 0,
-              progressPercent: 0.0,
-              isCompleted: false,
-            },
       };
     })
   );
