@@ -191,7 +191,9 @@ export default function StudentCoursesClient({
                       {en.course.title}
                     </h3>
                     <p className="text-xs text-slate-500 line-clamp-2 mt-1.5 leading-relaxed font-normal">
-                      {en.course.description || "Comprehensive academic curriculum covering foundational and practical concepts."}
+                      {en.course.description
+                        ? en.course.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+                        : "Comprehensive academic curriculum covering foundational and practical concepts."}
                     </p>
                   </div>
 
