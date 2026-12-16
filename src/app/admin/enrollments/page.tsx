@@ -29,6 +29,7 @@ export default async function AdminEnrollmentsPage() {
             level: true,
             durationHours: true,
             thumbnailUrl: true,
+            modules: { select: { lessons: { select: { id: true } } } },
           },
         },
         batch: {
@@ -93,6 +94,24 @@ export default async function AdminEnrollmentsPage() {
         }),
       ]);
 
+      const allLessonIds = enr.course.modules.flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
+      const totalLessonsCount = allLessonIds.length;
+      const liveCompletedCount =
+        totalLessonsCount > 0
+          ? await prisma.lessonProgress.count({
+              where: {
+                userId: enr.userId,
+                isCompleted: true,
+                lessonId: { in: allLessonIds },
+              },
+            })
+          : 0;
+      const completedLessonsCount = Math.max(liveCompletedCount, progress?.completedLessonsCount || 0);
+      const progressPercent =
+        totalLessonsCount > 0
+          ? Math.min(100, Math.round((completedLessonsCount / totalLessonsCount) * 100))
+          : progress?.progressPercent || 0;
+
       return {
         id: enr.id,
         userId: enr.userId,
@@ -103,6 +122,11 @@ export default async function AdminEnrollmentsPage() {
         completedAt: enr.completedAt ? enr.completedAt.toISOString() : null,
         user: enr.user,
         course: enr.course,
+        progress: {
+          completedLessonsCount,
+          totalLessonsCount,
+          progressPercent,
+        },
         batch: enr.batch
           ? {
               ...enr.batch,

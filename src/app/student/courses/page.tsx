@@ -12,7 +12,7 @@ export default async function StudentCoursesPage() {
 
   const studentId = session.userId;
 
-  const [enrollments, courseProgresses] = await Promise.all([
+  const [enrollments, courseProgresses, completedLessonProgress] = await Promise.all([
     prisma.enrollment.findMany({
       where: { userId: studentId, status: { in: ["ACTIVE", "COMPLETED"] }, course: { status: "PUBLISHED" } },
       include: {
@@ -31,13 +31,26 @@ export default async function StudentCoursesPage() {
     prisma.courseProgress.findMany({
       where: { userId: studentId },
     }),
+    prisma.lessonProgress.findMany({
+      where: { userId: studentId, isCompleted: true },
+      select: { lessonId: true },
+    }),
   ]);
+
+  const completedLessonIdSet = new Set(completedLessonProgress.map((lp) => lp.lessonId));
 
   const serialized = enrollments.map((en) => {
     const cp = courseProgresses.find((p) => p.courseId === en.courseId);
-    const progPct = cp ? cp.progressPercent : 0;
-    const completedCount = cp ? cp.completedLessonsCount : 0;
-    const totalLessons = en.course.modules.reduce((acc: number, m: any) => acc + (m.lessons?.length || 0), 0);
+    const allCourseLessonIds = en.course.modules.flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
+    const totalLessons = allCourseLessonIds.length;
+    const liveCompletedCount = allCourseLessonIds.filter((id: string) => completedLessonIdSet.has(id)).length;
+    const completedCount = Math.max(liveCompletedCount, cp ? cp.completedLessonsCount : 0);
+    const progPct =
+      totalLessons > 0
+        ? Math.min(100, Math.round((completedCount / totalLessons) * 100))
+        : cp
+        ? cp.progressPercent
+        : 0;
 
     return {
       id: en.id,

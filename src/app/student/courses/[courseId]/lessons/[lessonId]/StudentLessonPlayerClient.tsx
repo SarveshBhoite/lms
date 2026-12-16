@@ -198,6 +198,7 @@ export default function StudentLessonPlayerClient({
         if (!completedIds.includes(currentLesson.id)) {
           if (!currentLesson.assignment || assignmentSubmission) {
             setCompletedIds((prev) => [...prev, currentLesson.id]);
+            fetch(`/api/student/lessons/${currentLesson.id}/complete`, { method: "POST" }).catch(() => {});
           }
         }
       } else {
@@ -248,6 +249,7 @@ export default function StudentLessonPlayerClient({
       if (!completedIds.includes(currentLesson.id)) {
         if (!currentLesson.quiz || (lessonQuizResult && lessonQuizResult.isPassed)) {
           setCompletedIds((prev) => [...prev, currentLesson.id]);
+          fetch(`/api/student/lessons/${currentLesson.id}/complete`, { method: "POST" }).catch(() => {});
         }
       }
     } catch (err: any) {
