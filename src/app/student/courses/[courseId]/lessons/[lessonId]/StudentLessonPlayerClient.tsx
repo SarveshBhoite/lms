@@ -212,8 +212,22 @@ export default function StudentLessonPlayerClient({
 
   // Submit Assignment
   const handleAssignmentSubmit = async (assignmentId: string) => {
-    if (!lessonAssignmentUrl.trim()) {
+    const trimmedUrl = lessonAssignmentUrl.trim();
+    if (!trimmedUrl) {
       showToast("error", "Please provide a solution link or URL");
+      return;
+    }
+    try {
+      const parsed = new URL(trimmedUrl);
+      if (
+        (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+        !parsed.hostname.includes(".")
+      ) {
+        showToast("error", "Please enter a valid live URL (e.g. https://github.com/...)");
+        return;
+      }
+    } catch {
+      showToast("error", "Invalid URL format. Please start with http:// or https://");
       return;
     }
     setSubmittingAssignment(true);

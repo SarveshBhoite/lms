@@ -510,10 +510,14 @@ export default function HtmlLessonEditor({
           <div className="space-y-1">
             <label className="font-bold text-slate-700">Estimated Duration (Minutes)</label>
             <input
-              type="number"
-              min={1}
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
+              type="text"
+              inputMode="numeric"
+              placeholder="e.g. 15"
+              value={durationMinutes === 0 ? "" : durationMinutes}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, "");
+                setDurationMinutes(val === "" ? 0 : Number(val));
+              }}
               className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
             />
           </div>

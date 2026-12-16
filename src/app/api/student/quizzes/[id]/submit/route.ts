@@ -204,7 +204,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         maxMarks,
         lessonId: quiz.lessonId,
         breakdown: quiz.questions.map((q) => {
-          const qa = questionAnswers.find((a) => a.questionId === q.id);
+          const qa = answersToCreate.find((a) => a.questionId === q.id);
           const correctText =
             q.type === "SHORT_ANSWER" || q.type === "FILL_BLANK"
               ? q.correctAnswerText || ""
