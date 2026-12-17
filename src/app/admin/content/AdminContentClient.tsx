@@ -103,6 +103,8 @@ export default function AdminContentClient({
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCourseFilter, setSelectedCourseFilter] = useState("");
+  const [selectedModuleFilter, setSelectedModuleFilter] = useState("");
+  const [selectedLessonFilter, setSelectedLessonFilter] = useState("");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState("ALL");
   const [selectedScopeFilter, setSelectedScopeFilter] = useState<"ALL" | "GENERAL" | "LESSON">("ALL");
   const [viewMode, setViewMode] = useState<"grid" | "table">("table");
@@ -139,11 +141,43 @@ export default function AdminContentClient({
   ).length;
   const otherCount = totalAssetsCount - (pdfCount + codeCount + videoCount);
 
+  // Derive available modules & lessons for cascading filters
+  const availableModules = useMemo(() => {
+    if (!selectedCourseFilter) return [];
+    const map = new Map<string, string>();
+    resources.forEach((r) => {
+      const cId = r.courseId || r.course?.id || r.lesson?.module.course.id || "";
+      if (cId === selectedCourseFilter && r.lesson?.module) {
+        map.set(r.lesson.module.id, r.lesson.module.title);
+      }
+    });
+    return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
+  }, [resources, selectedCourseFilter]);
+
+  const availableLessons = useMemo(() => {
+    if (!selectedCourseFilter) return [];
+    const map = new Map<string, string>();
+    resources.forEach((r) => {
+      const cId = r.courseId || r.course?.id || r.lesson?.module.course.id || "";
+      const mId = r.lesson?.module?.id || "";
+      if (
+        cId === selectedCourseFilter &&
+        (!selectedModuleFilter || mId === selectedModuleFilter) &&
+        r.lesson
+      ) {
+        map.set(r.lesson.id, r.lesson.title);
+      }
+    });
+    return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
+  }, [resources, selectedCourseFilter, selectedModuleFilter]);
+
   // Filtered Assets across the whole system
   const filteredResources = useMemo(() => {
     return resources.filter((r) => {
       const courseTitle = r.course?.title || r.lesson?.module.course.title || "";
       const courseId = r.courseId || r.course?.id || r.lesson?.module.course.id || "";
+      const moduleId = r.lesson?.module?.id || "";
+      const lessonId = r.lesson?.id || r.lessonId || "";
       const lessonTitle = r.lesson?.title || "";
       const batchName = r.batch?.name || "";
       const trainerName = r.course?.trainer?.name || r.lesson?.module.course.trainer?.name || "";
@@ -157,6 +191,8 @@ export default function AdminContentClient({
         r.fileType.toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchCourse = !selectedCourseFilter || courseId === selectedCourseFilter;
+      const matchModule = !selectedModuleFilter || moduleId === selectedModuleFilter;
+      const matchLesson = !selectedLessonFilter || lessonId === selectedLessonFilter;
 
       const matchType =
         selectedTypeFilter === "ALL" ||
@@ -177,9 +213,9 @@ export default function AdminContentClient({
         (selectedScopeFilter === "GENERAL" && isGeneral) ||
         (selectedScopeFilter === "LESSON" && !isGeneral);
 
-      return matchSearch && matchCourse && matchType && matchScope;
+      return matchSearch && matchCourse && matchModule && matchLesson && matchType && matchScope;
     });
-  }, [resources, searchQuery, selectedCourseFilter, selectedTypeFilter, selectedScopeFilter]);
+  }, [resources, searchQuery, selectedCourseFilter, selectedModuleFilter, selectedLessonFilter, selectedTypeFilter, selectedScopeFilter]);
 
   // Delete Resource
   const handleDeleteConfirm = async () => {
@@ -364,7 +400,11 @@ export default function AdminContentClient({
           </div>
           <select
             value={selectedCourseFilter}
-            onChange={(e) => setSelectedCourseFilter(e.target.value)}
+            onChange={(e) => {
+              setSelectedCourseFilter(e.target.value);
+              setSelectedModuleFilter("");
+              setSelectedLessonFilter("");
+            }}
             className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold focus:outline-none focus:border-[#7C248C] transition max-w-[180px] truncate shrink-0"
           >
             <option value="">All Courses</option>
@@ -374,6 +414,45 @@ export default function AdminContentClient({
               </option>
             ))}
           </select>
+
+          {selectedCourseFilter && (
+            <>
+              <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Module:</span>
+              </div>
+              <select
+                value={selectedModuleFilter}
+                onChange={(e) => {
+                  setSelectedModuleFilter(e.target.value);
+                  setSelectedLessonFilter("");
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold focus:outline-none focus:border-[#7C248C] transition max-w-[170px] truncate shrink-0"
+              >
+                <option value="">All Modules</option>
+                {availableModules.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                  </option>
+                ))}
+              </select>
+
+              <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Lesson:</span>
+              </div>
+              <select
+                value={selectedLessonFilter}
+                onChange={(e) => setSelectedLessonFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold focus:outline-none focus:border-[#7C248C] transition max-w-[170px] truncate shrink-0"
+              >
+                <option value="">All Lessons</option>
+                {availableLessons.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.title}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
 
           <div className="flex items-center gap-1.5 shrink-0 ml-1">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Type:</span>
