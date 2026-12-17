@@ -593,8 +593,20 @@ export default function StudentProfileClient({
             {/* Enrolled Programs & Batches */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
               <div className="text-[11px] font-bold text-slate-500 uppercase font-mono tracking-wider">
-                Assigned Programs & Cohorts
+                Assigned Programs &amp; Cohorts
               </div>
+              {student.studentBatches && student.studentBatches.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {student.studentBatches.map((sb: any) => (
+                    <span
+                      key={sb.id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-[11px] font-bold"
+                    >
+                      Batch: {sb.batch.name}
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="space-y-2.5 pt-1">
                 {student.enrollments.length > 0 ? (
                   student.enrollments.map((en) => (
