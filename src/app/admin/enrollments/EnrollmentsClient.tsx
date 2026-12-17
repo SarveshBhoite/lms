@@ -26,6 +26,7 @@ import {
   GraduationCap,
   ExternalLink,
   ShieldCheck,
+  AlertCircle,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
@@ -825,7 +826,7 @@ export default function EnrollmentsClient({
               {/* Enrollment Status - Always Active */}
               <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-800 font-bold">Enrollment Status</div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-800 font-bold">New Enrollment Status</div>
                   <div className="text-xs font-black text-emerald-900 flex items-center gap-1.5 mt-0.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Active in Course
                   </div>
@@ -835,23 +836,41 @@ export default function EnrollmentsClient({
                 </span>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setIsSingleModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-5 py-2.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold shadow-md shadow-purple-900/20 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
-                >
-                  {actionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Confirm Enrollment
-                </button>
-              </div>
+              {(() => {
+                const isSingleAlreadyEnrolled = enrollments.some(
+                  (e) =>
+                    e.userId === singleForm.userId &&
+                    e.courseId === singleForm.courseId
+                );
+                return (
+                  <>
+                    {isSingleAlreadyEnrolled && (
+                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>Already Enrolled in this course &amp; batch. Duplicate enrollment is not allowed.</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-end gap-3 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setIsSingleModalOpen(false)}
+                        className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={actionLoading || isSingleAlreadyEnrolled}
+                        className="px-5 py-2.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold shadow-md shadow-purple-900/20 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                      >
+                        {actionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        Confirm Enrollment
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </form>
           </div>
         </div>
@@ -919,7 +938,7 @@ export default function EnrollmentsClient({
               {/* Enrollment Status - Always Active */}
               <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-800 font-bold">Enrollment Status</div>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-800 font-bold">New Enrollment Status</div>
                   <div className="text-xs font-black text-emerald-900 flex items-center gap-1.5 mt-0.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Active in Course
                   </div>
@@ -967,22 +986,37 @@ export default function EnrollmentsClient({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto p-3 rounded-2xl bg-slate-50 border border-slate-200">
                   {filteredBulkStudents.map((st) => {
-                    const isSelected = bulkForm.selectedStudentIds.includes(st.id);
+                    const isAlreadyEnrolled = enrollments.some(
+                      (e) =>
+                        e.userId === st.id &&
+                        e.courseId === bulkForm.courseId
+                    );
+                    const isSelected = !isAlreadyEnrolled && bulkForm.selectedStudentIds.includes(st.id);
                     return (
                       <div
                         key={st.id}
-                        onClick={() => toggleBulkStudentSelection(st.id)}
-                        className={`p-2.5 rounded-xl border cursor-pointer flex items-center justify-between transition ${
-                          isSelected
-                            ? "bg-purple-50 border-purple-300 text-purple-900 font-bold"
-                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                        onClick={() => {
+                          if (!isAlreadyEnrolled) toggleBulkStudentSelection(st.id);
+                        }}
+                        className={`p-2.5 rounded-xl border flex items-center justify-between transition ${
+                          isAlreadyEnrolled
+                            ? "bg-slate-100 border-slate-200 text-slate-400 opacity-75 cursor-not-allowed"
+                            : isSelected
+                            ? "bg-purple-50 border-purple-300 text-purple-900 font-bold cursor-pointer"
+                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
                         }`}
                       >
                         <div className="truncate pr-2">
                           <div className="text-xs truncate">{st.name}</div>
                           <div className="text-[10px] text-slate-400 font-mono truncate">{st.email}</div>
                         </div>
-                        {isSelected && <CheckSquare className="w-4 h-4 text-[#7C248C] shrink-0" />}
+                        {isAlreadyEnrolled ? (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0">
+                            Already Enrolled
+                          </span>
+                        ) : (
+                          isSelected && <CheckSquare className="w-4 h-4 text-[#7C248C] shrink-0" />
+                        )}
                       </div>
                     );
                   })}
