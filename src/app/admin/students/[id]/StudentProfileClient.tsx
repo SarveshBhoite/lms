@@ -297,10 +297,10 @@ export default function StudentProfileClient({
   const assignmentAvg =
     evaluatedSubs.length > 0
       ? evaluatedSubs.reduce(
-          (acc, sub) =>
-            acc + ((sub.feedback?.marksAwarded || 0) / (sub.assignment.totalMarks || 100)) * 100,
-          0
-        ) / evaluatedSubs.length
+        (acc, sub) =>
+          acc + ((sub.feedback?.marksAwarded || 0) / (sub.assignment.totalMarks || 100)) * 100,
+        0
+      ) / evaluatedSubs.length
       : 0;
 
   const lastAccessedLesson = student.lessonProgresses[0];
@@ -310,11 +310,10 @@ export default function StudentProfileClient({
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl text-xs font-bold shadow-xl border flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 ${
-            toastMessage.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl text-xs font-bold shadow-xl border flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 ${toastMessage.type === "success"
+            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+            : "bg-rose-50 text-rose-800 border-rose-200"
+            }`}
         >
           {toastMessage.type === "success" ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -347,11 +346,10 @@ export default function StudentProfileClient({
           <button
             onClick={handleToggleStatus}
             disabled={actionLoading}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer ${
-              student.isActive
-                ? "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
-                : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer ${student.isActive
+              ? "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+              : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+              }`}
           >
             {actionLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -404,11 +402,10 @@ export default function StudentProfileClient({
                 <Sparkles className="w-3 h-3 text-[#7C248C]" /> Student Cockpit
               </span>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${
-                  student.isActive
-                    ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                    : "bg-rose-100 text-rose-800 border border-rose-200"
-                }`}
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${student.isActive
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                  : "bg-rose-100 text-rose-800 border border-rose-200"
+                  }`}
               >
                 {student.isActive ? "ACTIVE" : "DEACTIVATED"}
               </span>
@@ -501,77 +498,70 @@ export default function StudentProfileClient({
       <div className="flex items-center gap-1.5 border-b border-slate-200 overflow-x-auto pb-1 scrollbar-none">
         <button
           onClick={() => setActiveTab("overview")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "overview"
-              ? "border-[#1E2B88] text-[#1E2B88] bg-indigo-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "overview"
+            ? "border-[#1E2B88] text-[#1E2B88] bg-indigo-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <BookOpen className="w-4 h-4 text-[#1E2B88]" /> Overview
         </button>
 
         <button
           onClick={() => setActiveTab("progress")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "progress"
-              ? "border-cyan-600 text-cyan-800 bg-cyan-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "progress"
+            ? "border-cyan-600 text-cyan-800 bg-cyan-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <Clock className="w-4 h-4 text-cyan-600" /> Learning Stream ({student.lessonProgresses.length})
         </button>
 
         <button
           onClick={() => setActiveTab("quizzes")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "quizzes"
-              ? "border-[#7C248C] text-[#7C248C] bg-purple-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "quizzes"
+            ? "border-[#7C248C] text-[#7C248C] bg-purple-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <HelpCircle className="w-4 h-4 text-[#7C248C]" /> Quizzes ({student.quizAttempts.length})
         </button>
 
         <button
           onClick={() => setActiveTab("assignments")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "assignments"
-              ? "border-rose-600 text-rose-800 bg-rose-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "assignments"
+            ? "border-rose-600 text-rose-800 bg-rose-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <FileCheck className="w-4 h-4 text-rose-600" /> Assignments ({student.assignmentSubmissions.length})
         </button>
 
         <button
           onClick={() => setActiveTab("attendance")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "attendance"
-              ? "border-emerald-600 text-emerald-800 bg-emerald-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "attendance"
+            ? "border-emerald-600 text-emerald-800 bg-emerald-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <CheckSquare className="w-4 h-4 text-emerald-600" /> Attendance ({student.attendances.length})
         </button>
 
         <button
           onClick={() => setActiveTab("certificates")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "certificates"
-              ? "border-amber-600 text-amber-800 bg-amber-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "certificates"
+            ? "border-amber-600 text-amber-800 bg-amber-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <Award className="w-4 h-4 text-amber-600" /> Certificates ({student.certificates.length})
         </button>
 
         <button
           onClick={() => setActiveTab("notes")}
-          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${
-            activeTab === "notes"
-              ? "border-purple-600 text-[#7C248C] bg-purple-50/50"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${activeTab === "notes"
+            ? "border-purple-600 text-[#7C248C] bg-purple-50/50"
+            : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
         >
           <MessageSquare className="w-4 h-4 text-[#7C248C]" /> Faculty Notes ({student.studentNotes.length})
         </button>
@@ -790,11 +780,10 @@ export default function StudentProfileClient({
                       <td className="p-3.5 font-mono text-slate-500">{qa.quiz.passingMarks}%</td>
                       <td className="p-3.5 text-right">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] font-mono ${
-                            qa.isPassed
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
-                          }`}
+                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] font-mono ${qa.isPassed
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-rose-50 text-rose-700 border border-rose-200"
+                            }`}
                         >
                           {qa.isPassed ? "PASSED" : "FAILED"}
                         </span>
@@ -933,13 +922,12 @@ export default function StudentProfileClient({
                       </td>
                       <td className="p-3.5 text-right">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] font-mono ${
-                            att.status === "PRESENT"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : att.status === "LATE"
+                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] font-mono ${att.status === "PRESENT"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : att.status === "LATE"
                               ? "bg-amber-50 text-amber-700 border border-amber-200"
                               : "bg-rose-50 text-rose-700 border border-rose-200"
-                          }`}
+                            }`}
                         >
                           {att.status}
                         </span>
@@ -1163,11 +1151,10 @@ export default function StudentProfileClient({
                 <button
                   type="button"
                   onClick={() => setEditFormData({ ...editFormData, isActive: !editFormData.isActive })}
-                  className={`px-3.5 py-1.5 rounded-full font-bold text-[10px] font-mono transition border cursor-pointer ${
-                    editFormData.isActive
-                      ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-                      : "bg-rose-100 text-rose-800 border-rose-200"
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full font-bold text-[10px] font-mono transition border cursor-pointer ${editFormData.isActive
+                    ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                    : "bg-rose-100 text-rose-800 border-rose-200"
+                    }`}
                 >
                   {editFormData.isActive ? "ACTIVE" : "DEACTIVATED"}
                 </button>
