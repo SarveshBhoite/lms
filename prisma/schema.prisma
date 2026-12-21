@@ -187,6 +187,9 @@ model Course {
   thumbnailUrl   String?
   objectives     String[]     @default([])
   durationHours  Int          @default(0)
+  onlineFee      Float        @default(0)
+  recordedFee    Float        @default(0)
+  physicalFee    Float        @default(0)
   level          CourseLevel  @default(BEGINNER)
   prerequisites  String[]     @default([])
   trainerId      String

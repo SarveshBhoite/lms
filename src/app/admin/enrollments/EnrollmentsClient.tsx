@@ -126,6 +126,7 @@ export default function EnrollmentsClient({
     userId: students[0]?.id || "",
     courseId: courses[0]?.id || "",
     batchId: "",
+    mode: "ONLINE" as "ONLINE" | "RECORDED" | "PHYSICAL",
   });
   const [singleStudentSearch, setSingleStudentSearch] = useState("");
 
@@ -200,6 +201,7 @@ export default function EnrollmentsClient({
           userId: singleForm.userId,
           courseId: singleForm.courseId,
           batchId: singleForm.batchId || null,
+          mode: singleForm.mode,
           status: "ACTIVE",
         }),
       });
@@ -823,6 +825,25 @@ export default function EnrollmentsClient({
                 </select>
               </div>
 
+              {/* Learning Mode */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block">Learning Mode *</label>
+                <select
+                  value={singleForm.mode}
+                  onChange={(e) =>
+                    setSingleForm({
+                      ...singleForm,
+                      mode: e.target.value as "ONLINE" | "RECORDED" | "PHYSICAL",
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                >
+                  <option value="ONLINE">Online (Live Classes + Recordings)</option>
+                  <option value="RECORDED">Recorded Only (No Live Classes)</option>
+                  <option value="PHYSICAL">Physical Mode (Offline Classroom)</option>
+                </select>
+              </div>
+
               {/* Enrollment Status - Always Active */}
               <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between">
                 <div>
@@ -932,6 +953,25 @@ export default function EnrollmentsClient({
                         {b.name} ({b.status})
                       </option>
                     ))}
+                </select>
+              </div>
+
+              {/* Learning Mode */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700 block">Learning Mode *</label>
+                <select
+                  value={singleForm.mode}
+                  onChange={(e) =>
+                    setSingleForm({
+                      ...singleForm,
+                      mode: e.target.value as "ONLINE" | "RECORDED" | "PHYSICAL",
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                >
+                  <option value="ONLINE">Online (Live Classes + Recordings)</option>
+                  <option value="RECORDED">Recorded Only (No Live Classes)</option>
+                  <option value="PHYSICAL">Physical Mode (Offline Classroom)</option>
                 </select>
               </div>
 

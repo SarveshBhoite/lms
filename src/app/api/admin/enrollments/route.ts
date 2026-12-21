@@ -185,6 +185,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const enrollmentMode = ["ONLINE", "RECORDED", "PHYSICAL"].includes(body.mode)
+      ? body.mode
+      : "ONLINE";
+
     // Upsert Enrollment (unique on userId_courseId)
     const isCompleted = validated.status === "COMPLETED";
     const enrollment = await prisma.enrollment.upsert({
@@ -198,11 +202,13 @@ export async function POST(req: NextRequest) {
         userId: validated.userId,
         courseId: validated.courseId,
         batchId: validated.batchId || null,
+        mode: enrollmentMode,
         status: validated.status,
         completedAt: isCompleted ? new Date() : null,
       },
       update: {
         batchId: validated.batchId || null,
+        mode: enrollmentMode,
         status: validated.status,
         completedAt: isCompleted ? new Date() : null,
       },

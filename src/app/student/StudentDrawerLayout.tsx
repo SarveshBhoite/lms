@@ -33,6 +33,7 @@ interface StudentDrawerProps {
   recordingsCount?: number;
   quizzesCount: number;
   assignmentsCount: number;
+  hasOnlineMode?: boolean;
   children: React.ReactNode;
 }
 
@@ -43,6 +44,7 @@ export default function StudentDrawerLayout({
   recordingsCount = 0,
   quizzesCount,
   assignmentsCount,
+  hasOnlineMode = true,
   children,
 }: StudentDrawerProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -86,11 +88,13 @@ export default function StudentDrawerLayout({
   const navigation = [
     { name: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
     { name: "My Courses", href: "/student/courses", icon: BookOpen },
-    { name: "Live Classes", href: "/student/live-classes", icon: Video, badge: liveClassesCount },
+    ...(hasOnlineMode
+      ? [{ name: "Live Classes", href: "/student/live-classes", icon: Video, badge: liveClassesCount }]
+      : []),
     { name: "Recorded Lectures", href: "/student/recorded-lectures", icon: Film, badge: activeRecordingsBadge },
     { name: "Quizzes", href: "/student/quizzes", icon: HelpCircle, badge: quizzesCount },
     { name: "Assignments", href: "/student/assignments", icon: FileCheck, badge: assignmentsCount },
-    { name: "Attendance", href: "/student/attendance", icon: CheckSquare },
+    ...(hasOnlineMode ? [{ name: "Attendance", href: "/student/attendance", icon: CheckSquare }] : []),
     { name: "Certificates", href: "/student/certificates", icon: Award },
     { name: "My Fees", href: "/student/fees", icon: IndianRupee },
     { name: "Notifications", href: "/student/notifications", icon: Bell, badge: unreadNotificationsCount },

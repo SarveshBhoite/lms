@@ -35,10 +35,13 @@ export default async function StudentLayout({ children }: { children: React.Reac
     }),
     prisma.enrollment.findMany({
       where: { userId: session.userId, status: "ACTIVE" },
-      select: { batchId: true, courseId: true },
+      select: { batchId: true, courseId: true, mode: true },
     }),
   ]);
 
+  const hasOnlineMode =
+    session.role === "ADMIN" ||
+    userEnrollments.some((e: any) => !e.mode || e.mode === "ONLINE");
   const enrolledCourseIds = userEnrollments.map((e) => e.courseId);
   const enrolledBatchIds = Array.from(
     new Set([
@@ -134,6 +137,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       recordingsCount={recordingsCount}
       quizzesCount={quizzesCount}
       assignmentsCount={assignmentsCount}
+      hasOnlineMode={hasOnlineMode}
     >
       {children}
     </StudentDrawerLayout>
