@@ -11,17 +11,33 @@ export default async function StudentLiveClassesPage() {
 
   const studentId = session.userId;
 
-  // Find all batches the student is enrolled in
-  const batchStudents = await prisma.batchStudent.findMany({
-    where: { userId: studentId },
-    select: { batchId: true },
-  });
-  const studentBatchIds = batchStudents.map((b) => b.batchId);
+  // Find all batches & enrollment modes for the student
+  const [batchStudents, enrollments] = await Promise.all([
+    prisma.batchStudent.findMany({
+      where: { userId: studentId },
+      select: { batchId: true },
+    }),
+    prisma.enrollment.findMany({
+      where: { userId: studentId, status: { in: ["ACTIVE", "COMPLETED"] } },
+      select: { batchId: true, mode: true },
+    }),
+  ]);
+  const studentBatchIds = Array.from(
+    new Set([
+      ...batchStudents.map((b) => b.batchId),
+      ...(enrollments.map((e) => e.batchId).filter(Boolean) as string[]),
+    ])
+  );
+  const hasOnlineMode =
+    session.role === "ADMIN" ||
+    enrollments.some((e: any) => !e.mode || e.mode === "ONLINE");
 
   // Fetch live classes assigned to the student's batches
+  // RECORDED & PHYSICAL mode students only see MEETING sessions (batch/1-on-1), not regular LECTURE classes
   const liveClasses = await prisma.liveClass.findMany({
     where: {
       batchId: { in: studentBatchIds },
+      ...(hasOnlineMode ? {} : { sessionType: "MEETING" }),
     },
     include: {
       course: { select: { id: true, title: true } },

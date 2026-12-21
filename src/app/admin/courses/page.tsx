@@ -53,6 +53,7 @@ export default async function AdminCoursesPage() {
     }),
   ]);
 
+  const isAdmin = session.role === "ADMIN";
   const serializedCourses = courses.map((course) => {
     const totalLessons = course.modules.reduce(
       (sum, m) => sum + (m._count?.lessons || 0),
@@ -70,6 +71,16 @@ export default async function AdminCoursesPage() {
       prerequisites: course.prerequisites,
       trainerId: course.trainerId,
       status: course.status,
+      ...(isAdmin
+        ? {
+            onlineFee: (course as any).onlineFee || 0,
+            recordedFee: (course as any).recordedFee || 0,
+            physicalFee: (course as any).physicalFee || 0,
+            onlineInstallments: (course as any).onlineInstallments || [],
+            recordedInstallments: (course as any).recordedInstallments || [],
+            physicalInstallments: (course as any).physicalInstallments || [],
+          }
+        : {}),
       createdAt: course.createdAt.toISOString(),
       updatedAt: course.updatedAt.toISOString(),
       trainer: course.trainer,
@@ -83,6 +94,7 @@ export default async function AdminCoursesPage() {
   return (
     <CoursesClient
       initialCourses={serializedCourses as any}
+      isAdmin={isAdmin}
       trainers={trainers as any}
     />
   );

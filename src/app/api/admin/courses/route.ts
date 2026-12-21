@@ -118,6 +118,18 @@ export async function POST(req: NextRequest) {
       counter++;
     }
 
+    const feeData =
+      session.role === "ADMIN"
+        ? {
+            onlineFee: Number(body.onlineFee) || 0,
+            recordedFee: Number(body.recordedFee) || 0,
+            physicalFee: Number(body.physicalFee) || 0,
+            onlineInstallments: Array.isArray(body.onlineInstallments) ? body.onlineInstallments : undefined,
+            recordedInstallments: Array.isArray(body.recordedInstallments) ? body.recordedInstallments : undefined,
+            physicalInstallments: Array.isArray(body.physicalInstallments) ? body.physicalInstallments : undefined,
+          }
+        : {};
+
     const newCourse = await prisma.course.create({
       data: {
         title: validatedData.title,
@@ -130,6 +142,7 @@ export async function POST(req: NextRequest) {
         prerequisites: validatedData.prerequisites,
         trainerId: validatedData.trainerId,
         status: validatedData.status,
+        ...feeData,
       },
       include: {
         trainer: {

@@ -219,6 +219,59 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Auto-create StudentFeePlan from the Course's mode fee & default installments
+    try {
+      const existingPlan = await prisma.studentFeePlan.findUnique({
+        where: {
+          userId_courseId: {
+            userId: validated.userId,
+            courseId: validated.courseId,
+          },
+        },
+      });
+      if (!existingPlan) {
+        const modeFee =
+          enrollmentMode === "RECORDED"
+            ? Number((course as any).recordedFee || 0)
+            : enrollmentMode === "PHYSICAL"
+            ? Number((course as any).physicalFee || 0)
+            : Number((course as any).onlineFee || 0);
+        const modeInst =
+          enrollmentMode === "RECORDED"
+            ? (course as any).recordedInstallments
+            : enrollmentMode === "PHYSICAL"
+            ? (course as any).physicalInstallments
+            : (course as any).onlineInstallments;
+
+        const instList =
+          Array.isArray(modeInst) && modeInst.length > 0
+            ? modeInst
+                .filter((i: any) => i && (i.title || i.amount))
+                .map((i: any, idx: number) => ({
+                  title: i.title || `Installment ${idx + 1}`,
+                  amount: Number(i.amount) || 0,
+                  status: "PENDING" as const,
+                }))
+            : modeFee > 0
+            ? [{ title: "Full Fee Payment", amount: modeFee, status: "PENDING" as const }]
+            : [];
+
+        if (modeFee > 0 || instList.length > 0) {
+          await prisma.studentFeePlan.create({
+            data: {
+              userId: validated.userId,
+              courseId: validated.courseId,
+              totalAmount: modeFee || instList.reduce((s: number, i: any) => s + i.amount, 0),
+              notes: `Auto-assigned from ${course.title} (${enrollmentMode} mode)`,
+              installments: { create: instList },
+            },
+          });
+        }
+      }
+    } catch (feeErr) {
+      console.error("Auto fee plan creation error:", feeErr);
+    }
+
     // If completed status chosen upon enrollment, create certificate and unlock
     if (isCompleted) {
       const existingCert = await prisma.certificate.findUnique({

@@ -88,9 +88,7 @@ export default function StudentDrawerLayout({
   const navigation = [
     { name: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
     { name: "My Courses", href: "/student/courses", icon: BookOpen },
-    ...(hasOnlineMode
-      ? [{ name: "Live Classes", href: "/student/live-classes", icon: Video, badge: liveClassesCount }]
-      : []),
+    { name: "Live Classes", href: "/student/live-classes", icon: Video, badge: liveClassesCount },
     { name: "Recorded Lectures", href: "/student/recorded-lectures", icon: Film, badge: activeRecordingsBadge },
     { name: "Quizzes", href: "/student/quizzes", icon: HelpCircle, badge: quizzesCount },
     { name: "Assignments", href: "/student/assignments", icon: FileCheck, badge: assignmentsCount },

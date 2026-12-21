@@ -113,6 +113,18 @@ export async function PATCH(
       }
     }
 
+    const feeUpdateData =
+      session.role === "ADMIN"
+        ? {
+            ...(body.onlineFee !== undefined && { onlineFee: Number(body.onlineFee) || 0 }),
+            ...(body.recordedFee !== undefined && { recordedFee: Number(body.recordedFee) || 0 }),
+            ...(body.physicalFee !== undefined && { physicalFee: Number(body.physicalFee) || 0 }),
+            ...(Array.isArray(body.onlineInstallments) && { onlineInstallments: body.onlineInstallments }),
+            ...(Array.isArray(body.recordedInstallments) && { recordedInstallments: body.recordedInstallments }),
+            ...(Array.isArray(body.physicalInstallments) && { physicalInstallments: body.physicalInstallments }),
+          }
+        : {};
+
     const updatedCourse = await prisma.course.update({
       where: { id },
       data: {
@@ -125,6 +137,7 @@ export async function PATCH(
         ...(validatedData.prerequisites && { prerequisites: validatedData.prerequisites }),
         ...(validatedData.trainerId && { trainerId: validatedData.trainerId }),
         ...(validatedData.status && { status: validatedData.status }),
+        ...feeUpdateData,
       },
       include: {
         trainer: {

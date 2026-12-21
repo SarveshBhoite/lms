@@ -94,14 +94,29 @@ export default function StudentFeesClient() {
         </div>
       )}
 
-      <div>
-        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-          <IndianRupee className="w-6 h-6 text-[#7C248C]" />
-          <span>My Fees &amp; Installments</span>
-        </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          View your pending fees, scan the institution UPI QR code, and upload your payment proof for approval.
-        </p>
+      {/* Hero Header Banner matching LMS theme */}
+      <div className="relative overflow-hidden rounded-3xl jvm-gradient-bg px-6 py-6 sm:px-8 sm:py-7 text-white shadow-lg shadow-purple-900/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-mono font-bold uppercase tracking-wider">
+            Student Billing &amp; Payments
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-2">
+            <span>My Fees &amp; Installments</span>
+          </h1>
+          <p className="text-xs text-white/85 max-w-xl">
+            View your pending fees, scan the institution UPI QR code, and upload your payment proof for admin verification.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="px-4 py-2.5 rounded-2xl bg-white/15 backdrop-blur-md text-center">
+            <div className="text-[10px] font-mono uppercase text-white/80">Total Fee</div>
+            <div className="text-lg font-black">₹{totalAmount.toLocaleString()}</div>
+          </div>
+          <div className="px-4 py-2.5 rounded-2xl bg-white/15 backdrop-blur-md text-center">
+            <div className="text-[10px] font-mono uppercase text-white/80">Pending</div>
+            <div className="text-lg font-black">₹{Math.max(0, totalAmount - totalPaid).toLocaleString()}</div>
+          </div>
+        </div>
       </div>
 
       {/* Summary */}

@@ -69,9 +69,11 @@ interface TrainerOption {
 export default function CoursesClient({
   initialCourses,
   trainers,
+  isAdmin = false,
 }: {
   initialCourses: CourseItem[];
   trainers: TrainerOption[];
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -104,6 +106,12 @@ export default function CoursesClient({
     status: "DRAFT" as "DRAFT" | "PUBLISHED" | "UNPUBLISHED",
     objectives: [""] as string[],
     prerequisites: [""] as string[],
+    onlineFee: 0,
+    recordedFee: 0,
+    physicalFee: 0,
+    onlineInstallments: [] as { title: string; amount: number }[],
+    recordedInstallments: [] as { title: string; amount: number }[],
+    physicalInstallments: [] as { title: string; amount: number }[],
   });
   const [uploadLoading, setUploadLoading] = useState(false);
 
@@ -202,6 +210,16 @@ export default function CoursesClient({
           status: formData.status,
           objectives,
           prerequisites,
+          ...(isAdmin
+            ? {
+                onlineFee: Number(formData.onlineFee) || 0,
+                recordedFee: Number(formData.recordedFee) || 0,
+                physicalFee: Number(formData.physicalFee) || 0,
+                onlineInstallments: formData.onlineInstallments,
+                recordedInstallments: formData.recordedInstallments,
+                physicalInstallments: formData.physicalInstallments,
+              }
+            : {}),
         }),
       });
 
@@ -244,6 +262,16 @@ export default function CoursesClient({
           status: formData.status,
           objectives,
           prerequisites,
+          ...(isAdmin
+            ? {
+                onlineFee: Number(formData.onlineFee) || 0,
+                recordedFee: Number(formData.recordedFee) || 0,
+                physicalFee: Number(formData.physicalFee) || 0,
+                onlineInstallments: formData.onlineInstallments,
+                recordedInstallments: formData.recordedInstallments,
+                physicalInstallments: formData.physicalInstallments,
+              }
+            : {}),
         }),
       });
 
@@ -320,6 +348,12 @@ export default function CoursesClient({
       status: course.status,
       objectives: course.objectives && course.objectives.length > 0 ? [...course.objectives] : [""],
       prerequisites: course.prerequisites && course.prerequisites.length > 0 ? [...course.prerequisites] : [""],
+      onlineFee: (course as any).onlineFee || 0,
+      recordedFee: (course as any).recordedFee || 0,
+      physicalFee: (course as any).physicalFee || 0,
+      onlineInstallments: Array.isArray((course as any).onlineInstallments) ? (course as any).onlineInstallments : [],
+      recordedInstallments: Array.isArray((course as any).recordedInstallments) ? (course as any).recordedInstallments : [],
+      physicalInstallments: Array.isArray((course as any).physicalInstallments) ? (course as any).physicalInstallments : [],
     });
   };
 
@@ -334,6 +368,12 @@ export default function CoursesClient({
       status: "DRAFT",
       objectives: [""],
       prerequisites: [""],
+      onlineFee: 0,
+      recordedFee: 0,
+      physicalFee: 0,
+      onlineInstallments: [],
+      recordedInstallments: [],
+      physicalInstallments: [],
     });
   };
 
@@ -995,6 +1035,110 @@ export default function CoursesClient({
                   rows={4}
                 />
               </div>
+
+              {/* Admin-Only Mode Fees & Default Installments */}
+              {isAdmin && (
+                <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-200/80 space-y-4">
+                  <div>
+                    <h4 className="text-xs font-extrabold text-slate-900">Mode-Wise Fees &amp; Default Installments (Admin Only)</h4>
+                    <p className="text-[11px] text-slate-500">
+                      Students enrolled in this course automatically receive the fee &amp; installments for their assigned mode.
+                    </p>
+                  </div>
+
+                  {(
+                    [
+                      { key: "online", label: "Online (Live) Mode", feeField: "onlineFee", instField: "onlineInstallments" },
+                      { key: "recorded", label: "Recorded Mode", feeField: "recordedFee", instField: "recordedInstallments" },
+                      { key: "physical", label: "Physical Mode", feeField: "physicalFee", instField: "physicalInstallments" },
+                    ] as const
+                  ).map((m) => {
+                    const instList = formData[m.instField];
+                    return (
+                      <div key={m.key} className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-800">{m.label}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] text-slate-500 font-semibold">Total Fee (₹):</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="0"
+                              value={formData[m.feeField] === 0 ? "" : formData[m.feeField]}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, "");
+                                setFormData({ ...formData, [m.feeField]: val === "" ? 0 : Number(val) });
+                              }}
+                              className="w-28 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold focus:outline-none focus:border-[#7C248C]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFormData({
+                                  ...formData,
+                                  [m.instField]: [
+                                    ...instList,
+                                    { title: `Installment ${instList.length + 1}`, amount: 0 },
+                                  ],
+                                })
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-purple-50 text-[#7C248C] border border-purple-200 text-[10px] font-bold hover:bg-purple-100 cursor-pointer"
+                            >
+                              + Installment
+                            </button>
+                          </div>
+                        </div>
+
+                        {instList.length > 0 && (
+                          <div className="space-y-1.5 pt-1">
+                            {instList.map((inst, idx) => (
+                              <div key={idx} className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={inst.title}
+                                  placeholder="Installment label"
+                                  onChange={(e) => {
+                                    const copy = [...instList];
+                                    copy[idx] = { ...copy[idx], title: e.target.value };
+                                    setFormData({ ...formData, [m.instField]: copy });
+                                  }}
+                                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-[11px]"
+                                />
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={inst.amount === 0 ? "" : inst.amount}
+                                  placeholder="₹ Amount"
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/\D/g, "");
+                                    const copy = [...instList];
+                                    copy[idx] = { ...copy[idx], amount: val === "" ? 0 : Number(val) };
+                                    setFormData({ ...formData, [m.instField]: copy });
+                                  }}
+                                  className="w-28 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-[11px] font-bold"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setFormData({
+                                      ...formData,
+                                      [m.instField]: instList.filter((_, i) => i !== idx),
+                                    })
+                                  }
+                                  className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                                  title="Remove installment"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Objectives (Sentence-by-sentence with Add button) */}
               <div className="space-y-2">

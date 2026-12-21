@@ -193,24 +193,32 @@ export default function AdminFeesClient() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-            <IndianRupee className="w-6 h-6 text-[#7C248C]" />
-            <span>Fees &amp; Payment Approvals</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage student fee plans, manual UPI QR &amp; bank details, and verify uploaded payment proofs.
-          </p>
+      {/* Hero Header Banner matching LMS theme */}
+      <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-r from-white via-pink-50/40 to-purple-50/30 px-6 py-6 sm:px-8 sm:py-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-56 h-56 rounded-full bg-gradient-to-br from-pink-400/10 to-purple-500/10 blur-2xl pointer-events-none" />
+        <div className="flex items-center gap-4 relative z-10">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl jvm-gradient-bg flex items-center justify-center text-white shadow-md shadow-purple-900/20 shrink-0">
+            <IndianRupee className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 text-[#7C248C] text-[10px] font-mono font-bold uppercase tracking-wider">
+              Admin Finance Hub
+            </span>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              Fees &amp; Payment Approvals
+            </h1>
+            <p className="text-xs text-slate-500">
+              Manage course fees, manual UPI QR &amp; bank details, student fee overrides, and verify payment proofs.
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2.5 rounded-xl jvm-gradient-bg text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
+          className="relative z-10 px-5 py-2.5 rounded-2xl jvm-gradient-bg jvm-gradient-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-purple-900/20 cursor-pointer shrink-0 transition"
         >
-          <Plus className="w-4 h-4" /> Assign Fee Plan
+          <Plus className="w-4 h-4" /> Override / Assign Fee
         </button>
       </div>
 

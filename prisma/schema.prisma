@@ -187,9 +187,12 @@ model Course {
   thumbnailUrl   String?
   objectives     String[]     @default([])
   durationHours  Int          @default(0)
-  onlineFee      Float        @default(0)
-  recordedFee    Float        @default(0)
-  physicalFee    Float        @default(0)
+  onlineFee            Float        @default(0)
+  recordedFee          Float        @default(0)
+  physicalFee          Float        @default(0)
+  onlineInstallments   Json?        // Default installments template: [{ title, amount }]
+  recordedInstallments Json?
+  physicalInstallments Json?
   level          CourseLevel  @default(BEGINNER)
   prerequisites  String[]     @default([])
   trainerId      String
@@ -572,12 +575,18 @@ model BatchTrainer {
   @@index([trainerId])
 }
 
+enum LiveClassSessionType {
+  LECTURE
+  MEETING
+}
+
 model LiveClass {
-  id                String          @id @default(cuid())
+  id                String               @id @default(cuid())
   courseId          String?
-  batchId           String          // Primary batch or default
-  batchIds          String[]        @default([]) // Multi-batch access
+  batchId           String               // Primary batch or default
+  batchIds          String[]             @default([]) // Multi-batch access
   trainerId         String
+  sessionType       LiveClassSessionType @default(LECTURE)
   title             String
   description       String?
   scheduledDate     DateTime
