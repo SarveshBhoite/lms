@@ -18,6 +18,7 @@ import {
   Menu,
   X,
   LogOut,
+  IndianRupee,
 } from "lucide-react";
 import PushNotificationManager from "@/components/PushNotificationManager";
 
@@ -91,6 +92,7 @@ export default function StudentDrawerLayout({
     { name: "Assignments", href: "/student/assignments", icon: FileCheck, badge: assignmentsCount },
     { name: "Attendance", href: "/student/attendance", icon: CheckSquare },
     { name: "Certificates", href: "/student/certificates", icon: Award },
+    { name: "My Fees", href: "/student/fees", icon: IndianRupee },
     { name: "Notifications", href: "/student/notifications", icon: Bell, badge: unreadNotificationsCount },
     { name: "Profile", href: "/student/profile", icon: User },
   ];

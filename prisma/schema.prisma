@@ -279,11 +279,25 @@ model Resource {
 // ENROLLMENT & PROGRESS TRACKING
 // ----------------------------------------------------
 
+enum EnrollmentMode {
+  ONLINE
+  RECORDED
+  PHYSICAL
+}
+
+enum FeeInstallmentStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
 model Enrollment {
   id          String           @id @default(cuid())
   userId      String
   courseId    String
   batchId     String?
+  mode        EnrollmentMode   @default(ONLINE)
   enrolledAt  DateTime         @default(now())
   status      EnrollmentStatus @default(ACTIVE)
   completedAt DateTime?
@@ -648,6 +662,54 @@ model DriveFolder {
   files      Json     @default("[]") // Array of { id, name, mimeType, size }
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+model PaymentSettings {
+  id            String   @id @default("default")
+  upiId         String?
+  upiQrUrl      String?
+  accountHolder String?
+  bankName      String?
+  accountNumber String?
+  ifscCode      String?
+  instructions  String?
+  updatedAt     DateTime @updatedAt
+}
+
+model StudentFeePlan {
+  id           String           @id @default(cuid())
+  userId       String
+  courseId     String
+  totalAmount  Float
+  notes        String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  installments FeeInstallment[]
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+model FeeInstallment {
+  id           String               @id @default(cuid())
+  feePlanId    String
+  title        String
+  amount       Float
+  dueDate      DateTime?
+  status       FeeInstallmentStatus @default(PENDING)
+  proofUrl     String?
+  utrNumber    String?
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  adminRemarks String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  feePlan StudentFeePlan @relation(fields: [feePlanId], references: [id], onDelete: Cascade)
+
+  @@index([feePlanId])
+  @@index([status])
 }
 
 model DriveFolderMapping {

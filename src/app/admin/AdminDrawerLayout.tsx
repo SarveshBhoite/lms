@@ -19,6 +19,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  IndianRupee,
 } from "lucide-react";
 import PushNotificationManager from "@/components/PushNotificationManager";
 
@@ -77,6 +78,7 @@ export default function AdminDrawerLayout({
     { name: "Course Catalog", href: "/admin/courses", icon: BookOpen },
     { name: "Content Library", href: "/admin/content", icon: FileBox },
     { name: "Recorded Lectures", href: "/admin/recorded-lectures", icon: Film },
+    { name: "Fees & Payments", href: "/admin/fees", icon: IndianRupee },
     {
       name: "Batches & Cohorts",
       href: "/admin/batches",
