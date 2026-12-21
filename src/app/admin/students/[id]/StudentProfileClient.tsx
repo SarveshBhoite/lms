@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import AdminStudentFeeTab from "@/components/AdminStudentFeeTab";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
@@ -565,7 +566,22 @@ export default function StudentProfileClient({
         >
           <MessageSquare className="w-4 h-4 text-[#7C248C]" /> Faculty Notes ({student.studentNotes.length})
         </button>
+
+        <button
+          onClick={() => setActiveTab("fees" as any)}
+          className={`px-4 py-2.5 rounded-t-2xl font-bold text-xs transition flex items-center gap-2 border-b-2 whitespace-nowrap cursor-pointer ${(activeTab as string) === "fees"
+            ? "border-emerald-600 text-emerald-800 bg-emerald-50/50"
+            : "border-transparent text-emerald-700 hover:bg-emerald-50/40"
+            }`}
+        >
+          <span>₹ Fee Details</span>
+        </button>
       </div>
+
+      {/* ---------------- TAB: FEES (INLINE) ---------------- */}
+      {(activeTab as string) === "fees" && (
+        <AdminStudentFeeTab studentId={student.id} />
+      )}
 
       {/* ---------------- TAB 1: OVERVIEW ---------------- */}
       {activeTab === "overview" && (

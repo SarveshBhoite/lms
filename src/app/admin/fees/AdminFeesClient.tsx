@@ -45,6 +45,7 @@ export default function AdminFeesClient() {
     installments: [{ title: "Installment 1", amount: "", dueDate: "" }],
   });
   const [creatingPlan, setCreatingPlan] = useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
 
   const showToast = (type: "success" | "error", text: string) => {
     setToast({ type, text });
@@ -473,8 +474,15 @@ export default function AdminFeesClient() {
           >
             <h3 className="text-base font-extrabold text-slate-900">Assign Student Fee Plan</h3>
 
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Student *</label>
+            <div className="space-y-1.5">
+              <label className="font-bold text-slate-700 block">Student *</label>
+              <input
+                type="text"
+                placeholder="Search student by name or email..."
+                value={studentSearch}
+                onChange={(e) => setStudentSearch(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
+              />
               <select
                 required
                 value={planForm.userId}
@@ -482,11 +490,18 @@ export default function AdminFeesClient() {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
               >
                 <option value="">-- Select Student --</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.email})
-                  </option>
-                ))}
+                {students
+                  .filter(
+                    (s) =>
+                      !studentSearch.trim() ||
+                      s.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                      s.email.toLowerCase().includes(studentSearch.toLowerCase())
+                  )
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.email})
+                    </option>
+                  ))}
               </select>
             </div>
 
