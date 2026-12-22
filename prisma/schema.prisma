@@ -685,7 +685,52 @@ model PaymentSettings {
   accountNumber String?
   ifscCode      String?
   instructions  String?
+  termsPdfUrl   String?  // Default Terms & Conditions PDF attached to approval email
   updatedAt     DateTime @updatedAt
+}
+
+enum ApplicationStatus {
+  PENDING_PAYMENT_REVIEW
+  PAYMENT_REJECTED
+  TERMS_PENDING
+  TERMS_SUBMITTED
+  TERMS_REJECTED
+  APPROVED
+}
+
+model StudentApplication {
+  id                  String            @id @default(cuid())
+  email               String            @unique
+  fullName            String
+  passwordHash        String
+  tempPassword        String?
+  courseId            String
+  mode                EnrollmentMode    @default(ONLINE)
+  permanentAddress    String
+  currentAddress      String
+  education           String
+  university          String
+  branchStream        String
+  companyName         String?
+  companyJoiningDate  DateTime?
+  hasPfAccount        Boolean           @default(false)
+  hasForm16           Boolean           @default(false)
+  expectedPackage     String?
+  tenthPercentage     String
+  twelfthPercentage   String
+  degreePercentage    String
+  paymentProofUrl     String
+  utrNumber           String?
+  termsToken          String            @unique @default(cuid())
+  signedTermsPdfUrl   String?
+  termsSubmittedAt    DateTime?
+  status              ApplicationStatus @default(PENDING_PAYMENT_REVIEW)
+  rejectionNote       String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([status])
+  @@index([courseId])
 }
 
 model StudentFeePlan {

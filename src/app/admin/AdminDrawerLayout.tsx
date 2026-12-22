@@ -79,6 +79,7 @@ export default function AdminDrawerLayout({
     { name: "Content Library", href: "/admin/content", icon: FileBox },
     { name: "Recorded Lectures", href: "/admin/recorded-lectures", icon: Film },
     { name: "Fees & Payments", href: "/admin/fees", icon: IndianRupee },
+    { name: "Admissions", href: "/admin/admissions", icon: Users },
     {
       name: "Batches & Cohorts",
       href: "/admin/batches",
