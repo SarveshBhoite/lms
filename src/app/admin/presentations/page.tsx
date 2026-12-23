@@ -15,6 +15,7 @@ export default async function AdminPresentationsPage() {
       title: true,
       level: true,
       status: true,
+      presentationPdfUrl: true,
     },
     orderBy: { createdAt: "desc" },
   });

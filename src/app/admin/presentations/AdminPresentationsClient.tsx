@@ -46,6 +46,7 @@ interface CourseItem {
   title: string;
   level: string;
   status: string;
+  presentationPdfUrl?: string | null;
 }
 
 const TOTAL_SLIDES = 11;
@@ -165,12 +166,21 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
   const selectedCourseObj =
     selectedId === "de-with-genai-default"
-      ? { id: "de-with-genai-default", title: "Data Engineering with Gen AI", level: "ADVANCED", status: "PUBLISHED" }
+      ? {
+          id: "de-with-genai-default",
+          title: "Data Engineering with Gen AI",
+          level: "ADVANCED",
+          status: "PUBLISHED",
+          presentationPdfUrl: null,
+        }
       : courses.find((c) => c.id === selectedId) || null;
 
   const hasInteractiveDeck =
     selectedId === "de-with-genai-default" ||
     (selectedCourseObj ? isDeWithGenAiCourse(selectedCourseObj.title) : false);
+
+  const activePdfUrl =
+    selectedCourseObj?.presentationPdfUrl || (hasInteractiveDeck ? DE_GENAI_PDF_URL : null);
 
   const goToSlide = useCallback(
     (index: number) => {
@@ -1506,20 +1516,27 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             )}
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.title} {isDeWithGenAiCourse(c.title) ? "— (Interactive Deck)" : "— (PDF Pending)"}
+                {c.title}{" "}
+                {isDeWithGenAiCourse(c.title)
+                  ? "— (Interactive Deck)"
+                  : c.presentationPdfUrl
+                  ? "— (PDF Available)"
+                  : "— (PDF Pending)"}
               </option>
             ))}
           </select>
 
-          {hasInteractiveDeck && (
+          {(hasInteractiveDeck || activePdfUrl) && (
             <>
-              <button
-                type="button"
-                onClick={() => setShowPdfModal(true)}
-                className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 hover:border-purple-200 text-slate-700 hover:text-[#7C248C] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-              >
-                <FileText className="w-4 h-4" /> Open Original PDF
-              </button>
+              {activePdfUrl && (
+                <button
+                  type="button"
+                  onClick={() => setShowPdfModal(true)}
+                  className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 hover:border-purple-200 text-slate-700 hover:text-[#7C248C] text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                >
+                  <FileText className="w-4 h-4" /> Open Original PDF
+                </button>
+              )}
               <button
                 type="button"
                 onClick={toggleFullscreen}
@@ -1654,6 +1671,41 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             </button>
           </div>
         </div>
+      ) : activePdfUrl ? (
+        <div
+          ref={deckRef}
+          className={`flex flex-col bg-white rounded-3xl overflow-hidden shadow-[0_24px_60px_-22px_rgba(16,22,47,0.22)] border border-slate-200/90 ${
+            isFullscreen ? "fixed inset-0 z-[200] rounded-none border-none h-screen w-screen" : ""
+          }`}
+        >
+          <div className="px-5 py-3 bg-white/95 backdrop-blur-md border-b border-slate-200/80 flex items-center justify-between gap-4 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/jvm_logo-bg.png" alt="JVM Institute" className="h-6 w-auto object-contain shrink-0" />
+              <div className="h-5 w-px bg-slate-200 hidden sm:block" />
+              <div className="truncate">
+                <span className="text-xs font-black text-[#10162F] block truncate">
+                  {selectedCourseObj?.title}
+                </span>
+                <span className="text-[10px] text-[#7C248C] font-mono font-bold">
+                  Course Brochure / Presentation PDF
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
+              className="p-2 rounded-xl bg-slate-900 hover:bg-[#7C248C] text-white transition cursor-pointer shrink-0"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </div>
+          <iframe
+            src={`${activePdfUrl}#toolbar=1&navpanes=0`}
+            title={`${selectedCourseObj?.title} Presentation PDF`}
+            className={`w-full bg-slate-100 ${isFullscreen ? "flex-1" : "h-[72vh]"}`}
+          />
+        </div>
       ) : (
         <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-xs space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-purple-50 text-[#7C248C] flex items-center justify-center mx-auto">
@@ -1679,27 +1731,27 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
       )}
 
       {/* Original PDF Viewer Modal */}
-      {showPdfModal && (
+      {showPdfModal && activePdfUrl && (
         <div className="fixed inset-0 z-[220] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-5xl h-[90vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col">
             <div className="px-5 py-3.5 bg-[#10162F] text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <FileText className="w-4 h-4 text-pink-400" />
-                <span className="font-extrabold text-sm">
-                  Data Engineering with Gen AI — Original Counselling PDF
+              <div className="flex items-center gap-2.5 truncate">
+                <FileText className="w-4 h-4 text-pink-400 shrink-0" />
+                <span className="font-extrabold text-sm truncate">
+                  {selectedCourseObj?.title || "Course"} — Original Counselling PDF
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPdfModal(false)}
-                className="p-1.5 rounded-xl bg-white/10 hover:bg-rose-600 text-white cursor-pointer"
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-rose-600 text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <iframe
-              src={`${DE_GENAI_PDF_URL}#toolbar=1&navpanes=1`}
-              title="Data Engineering with Gen AI Presentation PDF"
+              src={`${activePdfUrl}#toolbar=1&navpanes=1`}
+              title={`${selectedCourseObj?.title || "Course"} Presentation PDF`}
               className="flex-1 w-full bg-slate-100"
             />
           </div>
