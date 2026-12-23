@@ -160,6 +160,83 @@ export async function PATCH(
         });
       }
 
+      // Auto-create StudentFeePlan from course mode fee & mark 1st installment as APPROVED from sign-up proof
+      if (course) {
+        const existingPlan = await prisma.studentFeePlan.findUnique({
+          where: { userId_courseId: { userId: user.id, courseId: app.courseId } },
+          include: { installments: { orderBy: { createdAt: "asc" } } },
+        });
+
+        const mode = app.mode || "ONLINE";
+        const modeFee =
+          mode === "RECORDED"
+            ? Number((course as any).recordedFee || 0)
+            : mode === "PHYSICAL"
+            ? Number((course as any).physicalFee || 0)
+            : Number((course as any).onlineFee || 0);
+        const modeInst =
+          mode === "RECORDED"
+            ? (course as any).recordedInstallments
+            : mode === "PHYSICAL"
+            ? (course as any).physicalInstallments
+            : (course as any).onlineInstallments;
+
+        if (!existingPlan && (modeFee > 0 || (Array.isArray(modeInst) && modeInst.length > 0))) {
+          const instList =
+            Array.isArray(modeInst) && modeInst.length > 0
+              ? (modeInst as any[])
+                  .filter((i: any) => i && (i.title || i.amount))
+                  .map((i: any, idx: number) => ({
+                    title: String(i.title || `Installment ${idx + 1}`),
+                    amount: Number(i.amount) || 0,
+                    status: idx === 0 ? ("APPROVED" as const) : ("PENDING" as const),
+                    ...(idx === 0
+                      ? {
+                          proofUrl: app.paymentProofUrl,
+                          utrNumber: app.utrNumber || null,
+                          submittedAt: app.createdAt,
+                          reviewedAt: new Date(),
+                          adminRemarks: "Approved during admission onboarding",
+                        }
+                      : {}),
+                  }))
+              : [
+                  {
+                    title: "Full Fee Payment",
+                    amount: modeFee,
+                    status: "APPROVED" as const,
+                    proofUrl: app.paymentProofUrl,
+                    utrNumber: app.utrNumber || null,
+                    submittedAt: app.createdAt,
+                    reviewedAt: new Date(),
+                    adminRemarks: "Approved during admission onboarding",
+                  },
+                ];
+
+          await prisma.studentFeePlan.create({
+            data: {
+              userId: user.id,
+              courseId: app.courseId,
+              totalAmount: modeFee || instList.reduce((s, i) => s + i.amount, 0),
+              notes: `Auto-assigned from ${course.title} (${mode} mode)`,
+              installments: { create: instList },
+            },
+          });
+        } else if (existingPlan && existingPlan.installments[0] && existingPlan.installments[0].status === "PENDING") {
+          await prisma.feeInstallment.update({
+            where: { id: existingPlan.installments[0].id },
+            data: {
+              status: "APPROVED",
+              proofUrl: app.paymentProofUrl,
+              utrNumber: app.utrNumber || null,
+              submittedAt: app.createdAt,
+              reviewedAt: new Date(),
+              adminRemarks: "Approved during admission onboarding",
+            },
+          });
+        }
+      }
+
       await prisma.studentApplication.update({
         where: { id },
         data: { status: "APPROVED", tempPassword, rejectionNote: null },
