@@ -41,7 +41,23 @@ export async function POST(req: NextRequest) {
 
     const email = String(formData.get("email") || "").trim().toLowerCase();
     const fullName = String(formData.get("fullName") || "").trim();
+    const phone = String(formData.get("phone") || "").trim();
     const password = String(formData.get("password") || "");
+
+    // Prevent overwriting existing ADMIN or TRAINER accounts
+    const existingStaff = await prisma.user.findUnique({
+      where: { email },
+      select: { role: true },
+    });
+    if (existingStaff && existingStaff.role !== "STUDENT") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "This email is already registered as an Admin/Trainer account. Please use a different student email.",
+        },
+        { status: 400 }
+      );
+    }
     const courseId = String(formData.get("courseId") || "");
     const modeRaw = String(formData.get("mode") || "ONLINE");
     const mode = ["ONLINE", "RECORDED", "PHYSICAL"].includes(modeRaw)

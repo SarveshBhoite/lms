@@ -15,6 +15,7 @@ export default function StudentApplyPage() {
   const [form, setForm] = useState({
     fullName: "",
     email: "",
+    phone: "",
     password: "",
     courseId: "",
     mode: "ONLINE",
@@ -138,6 +139,10 @@ export default function StudentApplyPage() {
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Email *</label>
                 <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Mobile Number *</label>
+                <input required type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="e.g. +91 9876543210" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900" />
               </div>
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Create Password *</label>
