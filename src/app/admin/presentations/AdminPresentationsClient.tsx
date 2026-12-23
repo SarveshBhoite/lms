@@ -70,6 +70,11 @@ function isDeWithGenAiCourse(title: string) {
   return t.includes("data engineering") && (t.includes("gen ai") || t.includes("genai") || t.includes("generative"));
 }
 
+function isDataEngineeringOnlyCourse(title: string) {
+  const t = title.toLowerCase();
+  return t.includes("data engineering") && !isDeWithGenAiCourse(title);
+}
+
 /* Subtle animated network constellation graphic */
 function NetworkIllustration({ className = "" }: { className?: string }) {
   return (
@@ -174,9 +179,10 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
         }
       : courses.find((c) => c.id === selectedId) || null;
 
+  const isDeOnly = selectedCourseObj ? isDataEngineeringOnlyCourse(selectedCourseObj.title) : false;
   const hasInteractiveDeck =
     selectedId === "de-with-genai-default" ||
-    (selectedCourseObj ? isDeWithGenAiCourse(selectedCourseObj.title) : false);
+    (selectedCourseObj ? isDeWithGenAiCourse(selectedCourseObj.title) || isDeOnly : false);
 
   const activePdfUrl = selectedCourseObj?.presentationPdfUrl || null;
 
@@ -255,8 +261,16 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                     <Sparkles className="w-3.5 h-3.5 text-[#E01E6A]" /> Counselling Presentation
                   </div>
                   <AnimatedTitle
-                    text="Welcome to JVM Institute, where we specialize in Data Engineering with Gen AI!"
-                    highlightWords={["JVM", "Institute,", "Data", "Engineering", "Gen", "AI!"]}
+                    text={
+                      isDeOnly
+                        ? "Welcome to JVM Institute, where we specialize in Data Engineering!"
+                        : "Welcome to JVM Institute, where we specialize in Data Engineering with Gen AI!"
+                    }
+                    highlightWords={
+                      isDeOnly
+                        ? ["JVM", "Institute,", "Data", "Engineering!"]
+                        : ["JVM", "Institute,", "Data", "Engineering", "Gen", "AI!"]
+                    }
                     className="text-2xl sm:text-3xl lg:text-[2.3rem] font-black tracking-tight leading-[1.18] text-[#10162F]"
                   />
                   <div className="mt-5 flex items-center gap-3 pres-fade-up" style={{ animationDelay: "420ms" }}>
@@ -310,7 +324,9 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                   iconBg: "bg-pink-50 text-[#E01E6A] border-pink-200/80",
                   dot: "bg-[#E01E6A]",
                   bullets: [
-                    "Structured learning from fundamentals to advanced Data Engineering and Generative AI concepts.",
+                    isDeOnly
+                      ? "Structured learning from fundamentals to advanced Data Engineering concepts."
+                      : "Structured learning from fundamentals to advanced Data Engineering and Generative AI concepts.",
                     "Students develop strong fundamentals before moving toward advanced tools, technologies, and real-world applications.",
                   ],
                 },
@@ -396,23 +412,34 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                         5
                       </span>
                       <h3 className="text-xl sm:text-2xl font-black tracking-tight text-[#10162F]">
-                        Data Engineering + GenAI Integration
+                        {isDeOnly ? "Modern Data Engineering" : "Data Engineering + GenAI Integration"}
                       </h3>
                     </div>
-                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm leading-relaxed text-slate-700 font-medium">
-                      <li className="flex items-start gap-2.5 bg-white/80 rounded-2xl p-3.5 border border-purple-100">
-                        <CheckCircle2 className="w-4 h-4 text-[#7C248C] shrink-0 mt-0.5" />
-                        <span>
-                          Learn modern Data Engineering along with Generative AI concepts and their practical applications in data-related workflows.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2.5 bg-white/80 rounded-2xl p-3.5 border border-pink-100">
-                        <CheckCircle2 className="w-4 h-4 text-[#E01E6A] shrink-0 mt-0.5" />
-                        <span>
-                          Understand how GenAI can be used for SQL, Python, data analysis, automation, documentation, RAG, and AI-powered data applications.
-                        </span>
-                      </li>
-                    </ul>
+                    {isDeOnly ? (
+                      <div className="text-sm leading-relaxed text-slate-700 font-medium">
+                        <div className="flex items-start gap-2.5 bg-white/80 rounded-2xl p-4 border border-purple-100">
+                          <CheckCircle2 className="w-4 h-4 text-[#7C248C] shrink-0 mt-0.5" />
+                          <span>
+                            Learn modern Data Engineering concepts and their practical applications in data-related workflows.
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm leading-relaxed text-slate-700 font-medium">
+                        <li className="flex items-start gap-2.5 bg-white/80 rounded-2xl p-3.5 border border-purple-100">
+                          <CheckCircle2 className="w-4 h-4 text-[#7C248C] shrink-0 mt-0.5" />
+                          <span>
+                            Learn modern Data Engineering along with Generative AI concepts and their practical applications in data-related workflows.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 bg-white/80 rounded-2xl p-3.5 border border-pink-100">
+                          <CheckCircle2 className="w-4 h-4 text-[#E01E6A] shrink-0 mt-0.5" />
+                          <span>
+                            Understand how GenAI can be used for SQL, Python, data analysis, automation, documentation, RAG, and AI-powered data applications.
+                          </span>
+                        </li>
+                      </ul>
+                    )}
                   </div>
                 </div>
               </div>
@@ -447,7 +474,9 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                   <li className="flex items-start gap-2.5">
                     <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#7C248C] shrink-0" />
                     <span>
-                      Students get opportunities to apply Data Engineering, Cloud, and GenAI concepts in practical scenarios.
+                      {isDeOnly
+                        ? "Students get opportunities to apply Data Engineering and Cloud concepts in practical scenarios."
+                        : "Students get opportunities to apply Data Engineering, Cloud, and GenAI concepts in practical scenarios."}
                     </span>
                   </li>
                 </ul>
@@ -594,7 +623,9 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                     <h3 className="text-xl sm:text-2xl font-black tracking-tight text-[#10162F]">Use cases</h3>
                   </div>
                   <p className="text-sm sm:text-base leading-relaxed text-slate-700 font-medium max-w-4xl">
-                    JVM Institute will cover real-time use cases across all modules of Data Engineering with GenAI, based on real-world projects, industry practices, and practical scenarios that you are likely to encounter when you join a company as a Data Engineer.
+                    {isDeOnly
+                      ? "JVM Institute will cover real-time use cases across all modules of Data Engineering, based on real-world projects, industry practices, and practical scenarios that you are likely to encounter when you join a company as a Data Engineer."
+                      : "JVM Institute will cover real-time use cases across all modules of Data Engineering with GenAI, based on real-world projects, industry practices, and practical scenarios that you are likely to encounter when you join a company as a Data Engineer."}
                   </p>
                 </div>
               </div>
@@ -819,19 +850,19 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               </div>
 
               <div className="hidden md:flex items-center gap-2 bg-white px-4 py-2 rounded-full border border-purple-100 shadow-xs pres-fade-up">
-                {["Cloud (Azure)", "Cloud (GCP)", "Gen AI"].map((step, i) => (
+                {(isDeOnly ? ["Cloud (Azure)", "Cloud (GCP)"] : ["Cloud (Azure)", "Cloud (GCP)", "Gen AI"]).map((step, i, arr) => (
                   <div key={step} className="flex items-center gap-2">
                     <span className="text-[11px] font-black text-[#10162F] flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-gradient-to-r from-[#1E2B88] to-[#E01E6A]" />
                       {step}
                     </span>
-                    {i < 2 && <ArrowRight className="w-3 h-3 text-purple-300" />}
+                    {i < arr.length - 1 && <ArrowRight className="w-3 h-3 text-purple-300" />}
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            <div className={`grid grid-cols-1 ${isDeOnly ? "md:grid-cols-2" : "md:grid-cols-3"} gap-5 items-stretch`}>
               {[
                 {
                   num: "5",
@@ -855,17 +886,21 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                   color: "from-[#7C248C] to-[#B0217B]",
                   pill: "bg-purple-50 text-[#7C248C] border-purple-200/80",
                 },
-                {
-                  num: "7",
-                  wm: "07",
-                  name: "Generative AI (Gen AI)",
-                  duration: "20 days",
-                  method: "1 video daily with 10 daily questions + 2 extra + 2 extra + 2 extra + 2 extra",
-                  gapLabel: "Gaps:",
-                  gap: "2 days before mock exam",
-                  color: "from-[#B0217B] to-[#E01E6A]",
-                  pill: "bg-pink-50 text-[#E01E6A] border-pink-200/80",
-                },
+                ...(isDeOnly
+                  ? []
+                  : [
+                      {
+                        num: "7",
+                        wm: "07",
+                        name: "Generative AI (Gen AI)",
+                        duration: "20 days",
+                        method: "1 video daily with 10 daily questions + 2 extra + 2 extra + 2 extra + 2 extra",
+                        gapLabel: "Gaps:",
+                        gap: "2 days before mock exam",
+                        color: "from-[#B0217B] to-[#E01E6A]",
+                        pill: "bg-pink-50 text-[#E01E6A] border-pink-200/80",
+                      },
+                    ]),
               ].map((m, i) => (
                 <div
                   key={m.num}
@@ -1263,7 +1298,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-[#10162F] to-[#7C248C] bg-clip-text text-transparent tabular-nums">
-                      1,00,000/-
+                      {isDeOnly ? "85,000/-" : "1,00,000/-"}
                     </span>
                   </div>
                   <div className="rounded-2xl bg-[#F8F6FF] border border-purple-100 p-5">
@@ -1291,7 +1326,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-[#7C248C] to-[#E01E6A] bg-clip-text text-transparent tabular-nums">
-                      80,000/-
+                      {isDeOnly ? "65,000/-" : "80,000/-"}
                     </span>
                   </div>
                   <div className="rounded-2xl bg-[#FFF6F9] border border-pink-100 p-5">
@@ -1515,7 +1550,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}{" "}
-                {isDeWithGenAiCourse(c.title)
+                {isDeWithGenAiCourse(c.title) || isDataEngineeringOnlyCourse(c.title)
                   ? "— (Interactive Deck)"
                   : c.presentationPdfUrl
                   ? "— (PDF Available)"
