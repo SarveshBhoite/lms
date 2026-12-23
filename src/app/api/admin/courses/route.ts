@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
         slug,
         description: validatedData.description,
         thumbnailUrl: validatedData.thumbnailUrl || null,
+        presentationPdfUrl: validatedData.presentationPdfUrl || null,
         objectives: validatedData.objectives,
         durationHours: validatedData.durationHours,
         level: validatedData.level,

@@ -131,6 +131,7 @@ export async function PATCH(
         ...(validatedData.title && { title: validatedData.title }),
         ...(validatedData.description && { description: validatedData.description }),
         ...(validatedData.thumbnailUrl !== undefined && { thumbnailUrl: validatedData.thumbnailUrl }),
+        ...(validatedData.presentationPdfUrl !== undefined && { presentationPdfUrl: validatedData.presentationPdfUrl || null }),
         ...(validatedData.objectives && { objectives: validatedData.objectives }),
         ...(validatedData.durationHours !== undefined && { durationHours: validatedData.durationHours }),
         ...(validatedData.level && { level: validatedData.level }),

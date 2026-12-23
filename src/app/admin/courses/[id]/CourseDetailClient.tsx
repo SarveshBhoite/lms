@@ -171,6 +171,7 @@ interface CourseDetail {
   slug: string;
   description: string;
   thumbnailUrl?: string | null;
+  presentationPdfUrl?: string | null;
   objectives: string[];
   durationHours: number;
   level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
@@ -241,6 +242,7 @@ export default function CourseDetailClient({
   const [courseFormData, setCourseFormData] = useState({
     title: initialCourse.title,
     thumbnailUrl: initialCourse.thumbnailUrl || "",
+    presentationPdfUrl: initialCourse.presentationPdfUrl || "",
     description: initialCourse.description,
     durationHours: initialCourse.durationHours,
     level: initialCourse.level,
@@ -354,6 +356,7 @@ export default function CourseDetailClient({
         body: JSON.stringify({
           title: courseFormData.title,
           thumbnailUrl: courseFormData.thumbnailUrl || null,
+          presentationPdfUrl: courseFormData.presentationPdfUrl || null,
           description: courseFormData.description,
           durationHours: Number(courseFormData.durationHours),
           level: courseFormData.level,
@@ -415,6 +418,46 @@ export default function CourseDetailClient({
       showToast("error", err.message || "Failed to upload image");
     } finally {
       setCourseUploadLoading(false);
+    }
+  };
+
+  const [coursePdfUploadLoading, setCoursePdfUploadLoading] = useState(false);
+
+  const handlePdfUploadForCourse = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      showToast("error", "Please select a valid PDF file.");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      showToast("error", "PDF size exceeds 20MB limit.");
+      return;
+    }
+
+    setCoursePdfUploadLoading(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+
+      const res = await fetch("/api/upload/resource", {
+        method: "POST",
+        body: data,
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to upload PDF");
+      }
+
+      setCourseFormData((prev) => ({ ...prev, presentationPdfUrl: json.url }));
+      showToast("success", "Course Presentation PDF uploaded! Click Save Changes to apply.");
+    } catch (err: any) {
+      console.error(err);
+      showToast("error", err.message || "Failed to upload PDF");
+    } finally {
+      setCoursePdfUploadLoading(false);
     }
   };
 
@@ -827,6 +870,7 @@ export default function CourseDetailClient({
               setCourseFormData({
                 title: course.title,
                 thumbnailUrl: course.thumbnailUrl || "",
+    presentationPdfUrl: course.presentationPdfUrl || "",
                 description: course.description,
                 durationHours: course.durationHours,
                 level: course.level,
@@ -1335,6 +1379,7 @@ export default function CourseDetailClient({
                       setCourseFormData({
                         title: course.title,
                         thumbnailUrl: course.thumbnailUrl || "",
+    presentationPdfUrl: course.presentationPdfUrl || "",
                         description: course.description,
                         durationHours: course.durationHours,
                         level: course.level,
@@ -2895,6 +2940,62 @@ export default function CourseDetailClient({
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-[11px] focus:outline-none focus:border-[#7C248C]"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Course Presentation / Brochure PDF Upload */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700">Course Presentation / Brochure PDF (Optional)</label>
+                <p className="text-[11px] text-slate-500">
+                  Update or remove the PDF visible to enrolled students in &ldquo;About Course&rdquo;.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <label className="px-3.5 py-2 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 hover:border-purple-200 text-slate-700 hover:text-[#7C248C] font-bold text-xs cursor-pointer transition inline-flex items-center gap-2 shrink-0">
+                    {coursePdfUploadLoading ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading PDF...
+                      </>
+                    ) : (
+                      <>
+                        <FileText className="w-3.5 h-3.5" /> {courseFormData.presentationPdfUrl ? "Replace PDF" : "Upload PDF"}
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      disabled={coursePdfUploadLoading}
+                      onChange={handlePdfUploadForCourse}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {courseFormData.presentationPdfUrl ? (
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <a
+                        href={courseFormData.presentationPdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-bold text-[#7C248C] hover:underline truncate"
+                      >
+                        PDF Attached — Preview
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setCourseFormData({ ...courseFormData, presentationPdfUrl: "" })}
+                        className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold cursor-pointer shrink-0"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <input
+                      type="url"
+                      placeholder="Or paste PDF URL directly..."
+                      value={courseFormData.presentationPdfUrl}
+                      onChange={(e) => setCourseFormData({ ...courseFormData, presentationPdfUrl: e.target.value })}
+                      className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 text-[11px] focus:outline-none focus:border-[#7C248C]"
+                    />
+                  )}
                 </div>
               </div>
 

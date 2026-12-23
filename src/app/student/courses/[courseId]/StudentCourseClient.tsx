@@ -118,6 +118,7 @@ interface CourseDetailData {
   id: string;
   title: string;
   description: string;
+  presentationPdfUrl?: string | null;
   objectives?: string[];
   prerequisites?: string[];
   level: string;
@@ -213,6 +214,7 @@ export default function StudentCourseClient({
   };
 
   const [activeTab, setActiveTab] = useState<"player" | "overview" | "resources" | "quizzes" | "assignments" | "liveClasses">("player");
+  const [showPresentationPdfModal, setShowPresentationPdfModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [selectedResource, setSelectedResource] = useState<ResourceItem | null>(null);
   const [activeRecordingUrl, setActiveRecordingUrl] = useState<{ title: string; url: string } | null>(null);
@@ -1150,7 +1152,62 @@ export default function StudentCourseClient({
                 <div className="text-base font-extrabold text-emerald-700">Verified Certificate</div>
               </div>
             </div>
+
+            {/* Course Presentation / Brochure PDF */}
+            {course.presentationPdfUrl && (
+              <div className="mt-4 p-5 rounded-2xl bg-gradient-to-r from-[#F8F5FF] via-white to-[#FFF4F8] border border-purple-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl jvm-gradient-bg text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-900/20">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Course Presentation &amp; Brochure PDF
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      View the complete course overview, syllabus details, and presentation document anytime.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowPresentationPdfModal(true)}
+                    className="px-4 py-2 rounded-xl jvm-gradient-bg text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 transition cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5" /> View PDF
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+
+          {showPresentationPdfModal && course.presentationPdfUrl && (
+            <div className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+              <div className="w-full max-w-5xl h-[88vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+                <div className="px-5 py-3.5 bg-[#10162F] text-white flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-2.5 truncate">
+                    <FileText className="w-4 h-4 text-pink-400 shrink-0" />
+                    <span className="font-extrabold text-sm truncate">
+                      {course.title} — Course Presentation PDF
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPresentationPdfModal(false)}
+                    className="p-1.5 rounded-xl bg-white/10 hover:bg-rose-600 text-white cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <iframe
+                  src={`${course.presentationPdfUrl}#toolbar=1&navpanes=0`}
+                  title={`${course.title} Presentation PDF`}
+                  className="flex-1 w-full bg-slate-100"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Learning Objectives & Prerequisites Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

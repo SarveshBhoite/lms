@@ -27,6 +27,7 @@ import {
   LayoutGrid,
   List,
   Upload,
+  FileText,
   Image as ImageIcon,
   Calendar,
 } from "lucide-react";
@@ -99,6 +100,7 @@ export default function CoursesClient({
   const [formData, setFormData] = useState({
     title: "",
     thumbnailUrl: "",
+    presentationPdfUrl: "",
     description: "",
     durationHours: 10,
     level: "BEGINNER" as "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS",
@@ -114,6 +116,45 @@ export default function CoursesClient({
     physicalInstallments: [] as { title: string; amount: number }[],
   });
   const [uploadLoading, setUploadLoading] = useState(false);
+  const [pdfUploadLoading, setPdfUploadLoading] = useState(false);
+
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      showToast("error", "Please select a valid PDF file.");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      showToast("error", "PDF size exceeds 20MB limit.");
+      return;
+    }
+
+    setPdfUploadLoading(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+
+      const res = await fetch("/api/upload/resource", {
+        method: "POST",
+        body: data,
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to upload PDF");
+      }
+
+      setFormData((prev) => ({ ...prev, presentationPdfUrl: json.url }));
+      showToast("success", "Course Presentation PDF uploaded successfully!");
+    } catch (err: any) {
+      console.error(err);
+      showToast("error", err.message || "Failed to upload PDF");
+    } finally {
+      setPdfUploadLoading(false);
+    }
+  };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -953,6 +994,62 @@ export default function CoursesClient({
                       />
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* Course Presentation / Brochure PDF Upload */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-700">Course Presentation / Brochure PDF (Optional)</label>
+                <p className="text-[11px] text-slate-500">
+                  Attached PDF will be visible to enrolled students in the course&apos;s &ldquo;About Course&rdquo; section.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <label className="px-3.5 py-2 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 hover:border-purple-200 text-slate-700 hover:text-[#7C248C] font-bold text-xs cursor-pointer transition inline-flex items-center gap-2 shrink-0">
+                    {pdfUploadLoading ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading PDF...
+                      </>
+                    ) : (
+                      <>
+                        <FileText className="w-3.5 h-3.5" /> Upload PDF
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      disabled={pdfUploadLoading}
+                      onChange={handlePdfUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {formData.presentationPdfUrl ? (
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <a
+                        href={formData.presentationPdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-bold text-[#7C248C] hover:underline truncate"
+                      >
+                        PDF Attached — Preview
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, presentationPdfUrl: "" })}
+                        className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold cursor-pointer shrink-0"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <input
+                      type="url"
+                      placeholder="Or paste PDF URL directly..."
+                      value={formData.presentationPdfUrl}
+                      onChange={(e) => setFormData({ ...formData, presentationPdfUrl: e.target.value })}
+                      className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 text-[11px] focus:outline-none focus:border-[#7C248C]"
+                    />
+                  )}
                 </div>
               </div>
 

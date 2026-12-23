@@ -5,6 +5,7 @@ export const CourseCreateSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters long").max(150),
   description: z.string().min(10, "Description must be at least 10 characters long"),
   thumbnailUrl: z.string().url().optional().or(z.literal("")).nullable(),
+  presentationPdfUrl: z.string().url().optional().or(z.literal("")).nullable(),
   objectives: z.array(z.string()).default([]),
   durationHours: z.number().min(1, "Duration must be at least 1 hour").max(1000),
   level: z.nativeEnum(CourseLevel).default(CourseLevel.BEGINNER),
