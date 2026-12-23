@@ -29,6 +29,9 @@ export default function AdminFeesClient() {
     accountNumber: "",
     ifscCode: "",
     instructions: "",
+    showUpiId: true,
+    showQrCode: true,
+    showBankDetails: true,
   });
 
   const [savingSettings, setSavingSettings] = useState(false);
@@ -70,6 +73,9 @@ export default function AdminFeesClient() {
             accountNumber: json.data.settings.accountNumber || "",
             ifscCode: json.data.settings.ifscCode || "",
             instructions: json.data.settings.instructions || "",
+            showUpiId: json.data.settings.showUpiId !== false,
+            showQrCode: json.data.settings.showQrCode !== false,
+            showBankDetails: json.data.settings.showBankDetails !== false,
           });
         }
       }
@@ -366,6 +372,35 @@ export default function AdminFeesClient() {
         </div>
       ) : (
         <form onSubmit={handleSaveSettings} className="bg-white rounded-3xl border border-slate-200 p-6 max-w-2xl space-y-4 text-xs shadow-xs">
+          {/* Visibility Toggles */}
+          <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-200/80 space-y-2.5">
+            <div>
+              <h4 className="font-extrabold text-slate-900 text-xs">Payment Methods Visibility</h4>
+              <p className="text-[11px] text-slate-500">
+                Choose which payment methods are shown to students on <strong>/apply</strong> (Sign-Up) and <strong>/student/fees</strong> (My Fees).
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {[
+                { key: "showUpiId", label: "Show UPI ID" },
+                { key: "showQrCode", label: "Show QR Code" },
+                { key: "showBankDetails", label: "Show Bank Details" },
+              ].map((t) => (
+                <label
+                  key={t.key}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-purple-300 transition"
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean((settings as any)[t.key])}
+                    onChange={(e) => setSettings((prev) => ({ ...prev, [t.key]: e.target.checked }))}
+                    className="w-4 h-4 accent-[#7C248C] rounded cursor-pointer"
+                  />
+                  <span className="font-bold text-slate-800 text-xs">{t.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
           <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
             <ShieldCheck className="w-5 h-5 text-[#7C248C]" />
             <span>Institution UPI QR &amp; Bank Details</span>

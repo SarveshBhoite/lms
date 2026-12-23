@@ -686,6 +686,9 @@ model PaymentSettings {
   accountNumber String?
   ifscCode      String?
   instructions  String?
+  showUpiId     Boolean  @default(true)
+  showQrCode    Boolean  @default(true)
+  showBankDetails Boolean @default(true)
   termsPdfUrl   String?  // Default Terms & Conditions PDF attached to approval email
   updatedAt     DateTime @updatedAt
 }

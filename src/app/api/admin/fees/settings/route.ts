@@ -26,6 +26,9 @@ export async function PUT(req: NextRequest) {
       accountNumber,
       ifscCode,
       instructions,
+      showUpiId,
+      showQrCode,
+      showBankDetails,
     } = body;
 
     const settings = await prisma.paymentSettings.upsert({
@@ -38,6 +41,9 @@ export async function PUT(req: NextRequest) {
         accountNumber: accountNumber || null,
         ifscCode: ifscCode || null,
         instructions: instructions || null,
+        showUpiId: showUpiId !== undefined ? Boolean(showUpiId) : true,
+        showQrCode: showQrCode !== undefined ? Boolean(showQrCode) : true,
+        showBankDetails: showBankDetails !== undefined ? Boolean(showBankDetails) : true,
       },
       create: {
         id: "default",
@@ -48,6 +54,9 @@ export async function PUT(req: NextRequest) {
         accountNumber: accountNumber || null,
         ifscCode: ifscCode || null,
         instructions: instructions || null,
+        showUpiId: showUpiId !== undefined ? Boolean(showUpiId) : true,
+        showQrCode: showQrCode !== undefined ? Boolean(showQrCode) : true,
+        showBankDetails: showBankDetails !== undefined ? Boolean(showBankDetails) : true,
       },
     });
 

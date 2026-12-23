@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import {
   IndianRupee,
   QrCode,
+  Maximize2,
+  X,
   Upload,
   CheckCircle2,
   Clock,
@@ -17,6 +19,7 @@ export default function StudentFeesClient() {
   const [loading, setLoading] = useState(true);
   const [feePlans, setFeePlans] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [utrInputs, setUtrInputs] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -137,56 +140,109 @@ export default function StudentFeesClient() {
         </div>
       </div>
 
-      {/* UPI Payment Details */}
-      {settings && (settings.upiQrUrl || settings.upiId || settings.accountNumber) && (
-        <div className="bg-white rounded-3xl border border-purple-200 p-5 flex flex-col sm:flex-row gap-5 items-center sm:items-start shadow-xs">
-          {settings.upiQrUrl && (
-            <img
-              src={settings.upiQrUrl}
-              alt="UPI QR Code"
-              className="w-36 h-36 rounded-2xl border border-slate-200 object-contain bg-white p-1.5 shrink-0"
-            />
-          )}
-          <div className="space-y-2 text-xs flex-1">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-              <QrCode className="w-4 h-4 text-[#7C248C]" /> Official Payment Details
-            </h3>
-            {settings.upiId && (
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
-                  {settings.upiId}
+      {/* UPI Payment Details (Respects Admin Visibility Toggles) */}
+      {(() => {
+        const showQr = Boolean(settings?.showQrCode !== false && settings?.upiQrUrl);
+        const showUpi = Boolean(settings?.showUpiId !== false && settings?.upiId);
+        const showBank = Boolean(
+          settings?.showBankDetails !== false &&
+            (settings?.bankName || settings?.accountNumber || settings?.ifscCode)
+        );
+        if (!showQr && !showUpi && !showBank) return null;
+        return (
+          <div className="bg-white rounded-3xl border border-purple-200 p-5 flex flex-col sm:flex-row gap-5 items-center sm:items-start shadow-xs">
+            {showQr && (
+              <button
+                type="button"
+                onClick={() => setShowQrModal(true)}
+                className="group flex flex-col items-center shrink-0 cursor-pointer"
+                title="Click to enlarge QR code"
+              >
+                <img
+                  src={settings.upiQrUrl}
+                  alt="UPI QR Code"
+                  className="w-36 h-36 rounded-2xl border border-slate-200 object-contain bg-white p-1.5 group-hover:border-[#7C248C] transition"
+                />
+                <span className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-[#7C248C]">
+                  <Maximize2 className="w-3 h-3" /> Tap to enlarge QR
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(settings.upiId);
-                    showToast("success", "UPI ID copied!");
-                  }}
-                  className="text-[#7C248C] font-bold inline-flex items-center gap-1 cursor-pointer"
+              </button>
+            )}
+            <div className="space-y-2 text-xs flex-1">
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-[#7C248C]" /> Official Payment Details
+              </h3>
+              {showUpi && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
+                    {settings.upiId}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(settings.upiId);
+                      showToast("success", "UPI ID copied!");
+                    }}
+                    className="text-[#7C248C] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy
+                  </button>
+                </div>
+              )}
+              {showBank && (
+                <>
+                  <p className="text-slate-600">
+                    {settings.bankName && <><strong>Bank:</strong> {settings.bankName} • </>}
+                    {settings.accountNumber && <><strong>A/C:</strong> {settings.accountNumber} • </>}
+                    {settings.ifscCode && <><strong>IFSC:</strong> {settings.ifscCode}</>}
+                  </p>
+                  {settings.accountHolder && (
+                    <p className="text-slate-600">
+                      <strong>Account Holder:</strong> {settings.accountHolder}
+                    </p>
+                  )}
+                </>
+              )}
+              {settings?.instructions && (
+                <p className="text-slate-500 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                  {settings.instructions}
+                </p>
+              )}
+            </div>
+
+            {showQrModal && showQr && (
+              <div
+                className="fixed inset-0 z-[200] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+                onClick={() => setShowQrModal(false)}
+              >
+                <div
+                  className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <Copy className="w-3.5 h-3.5" /> Copy
-                </button>
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-black text-slate-900 text-sm">Scan UPI QR to Pay</h4>
+                    <button
+                      type="button"
+                      onClick={() => setShowQrModal(false)}
+                      className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <img
+                    src={settings.upiQrUrl}
+                    alt="UPI QR Code Large"
+                    className="w-72 h-72 mx-auto object-contain rounded-2xl border border-slate-200 p-2 bg-white"
+                  />
+                  {showUpi && (
+                    <p className="font-mono font-bold text-xs text-slate-800">{settings.upiId}</p>
+                  )}
+                </div>
               </div>
             )}
-            {settings.bankName && (
-              <p className="text-slate-600">
-                <strong>Bank:</strong> {settings.bankName} • <strong>A/C:</strong> {settings.accountNumber} •{" "}
-                <strong>IFSC:</strong> {settings.ifscCode}
-              </p>
-            )}
-            {settings.accountHolder && (
-              <p className="text-slate-600">
-                <strong>Account Holder:</strong> {settings.accountHolder}
-              </p>
-            )}
-            {settings.instructions && (
-              <p className="text-slate-500 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                {settings.instructions}
-              </p>
-            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {loading ? (
         <div className="py-12 flex items-center justify-center text-slate-400 text-xs gap-2">
@@ -207,87 +263,110 @@ export default function StudentFeesClient() {
               <div className="text-sm font-black text-[#7C248C]">₹{plan.totalAmount.toLocaleString()}</div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(plan.installments || []).map((inst: any) => (
-                <div key={inst.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-slate-900">{inst.title}</span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
-                        inst.status === "APPROVED"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : inst.status === "UNDER_REVIEW"
-                          ? "bg-amber-100 text-amber-800"
-                          : inst.status === "REJECTED"
-                          ? "bg-rose-100 text-rose-700"
-                          : "bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {inst.status === "APPROVED" ? (
-                        <CheckCircle2 className="w-3 h-3" />
-                      ) : inst.status === "REJECTED" ? (
-                        <XCircle className="w-3 h-3" />
-                      ) : (
-                        <Clock className="w-3 h-3" />
-                      )}
-                      {inst.status.replace("_", " ")}
-                    </span>
-                  </div>
-
-                  <div className="text-lg font-black text-slate-900">₹{inst.amount.toLocaleString()}</div>
-
-                  {inst.adminRemarks && (
-                    <div className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-200">
-                      <strong>Admin Note:</strong> {inst.adminRemarks}
-                    </div>
-                  )}
-
-                  {inst.proofUrl && (
-                    <a
-                      href={inst.proofUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7C248C] hover:underline"
-                    >
-                      <Eye className="w-3 h-3" /> View Uploaded Proof
-                    </a>
-                  )}
-
-                  {(inst.status === "PENDING" || inst.status === "REJECTED") && (
-                    <div className="space-y-2 pt-2 border-t border-slate-200">
-                      <input
-                        type="text"
-                        placeholder="UTR / Transaction Reference No. (optional)"
-                        value={utrInputs[inst.id] || ""}
-                        onChange={(e) => setUtrInputs({ ...utrInputs, [inst.id]: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-xs"
-                      />
-                      <label className="w-full py-2 rounded-xl jvm-gradient-bg text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer">
-                        {uploadingId === inst.id ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...
-                          </>
-                        ) : (
-                          <>
-                            <Upload className="w-3.5 h-3.5" /> Upload Payment Proof
-                          </>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="py-3 px-4">Installment</th>
+                    <th className="py-3 px-4">Amount</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">UTR / Reference</th>
+                    <th className="py-3 px-4 text-right">Action / Proof</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {(plan.installments || []).map((inst: any) => (
+                    <tr key={inst.id} className="hover:bg-purple-50/30 transition align-middle">
+                      <td className="py-3 px-4">
+                        <div className="font-extrabold text-slate-900">{inst.title}</div>
+                        {inst.adminRemarks && (
+                          <div className="text-[11px] text-rose-600 mt-0.5">
+                            <strong>Note:</strong> {inst.adminRemarks}
+                          </div>
                         )}
-                        <input
-                          type="file"
-                          accept="image/*,.pdf"
-                          disabled={uploadingId === inst.id}
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handleSubmitProof(inst.id, f);
-                            e.target.value = "";
-                          }}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  )}
-                </div>
-              ))}
+                      </td>
+                      <td className="py-3 px-4 font-black text-slate-900 whitespace-nowrap">
+                        ₹{inst.amount.toLocaleString()}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
+                            inst.status === "APPROVED"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : inst.status === "UNDER_REVIEW"
+                              ? "bg-amber-100 text-amber-800"
+                              : inst.status === "REJECTED"
+                              ? "bg-rose-100 text-rose-700"
+                              : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {inst.status === "APPROVED" ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : inst.status === "REJECTED" ? (
+                            <XCircle className="w-3 h-3" />
+                          ) : (
+                            <Clock className="w-3 h-3" />
+                          )}
+                          {inst.status.replace("_", " ")}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 min-w-[180px]">
+                        {inst.status === "PENDING" || inst.status === "REJECTED" ? (
+                          <input
+                            type="text"
+                            placeholder="UTR / Ref No. (optional)"
+                            value={utrInputs[inst.id] || ""}
+                            onChange={(e) => setUtrInputs({ ...utrInputs, [inst.id]: e.target.value })}
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
+                          />
+                        ) : (
+                          <span className="font-mono text-[11px] text-slate-600">
+                            {inst.utrNumber || "—"}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {inst.proofUrl && (
+                            <a
+                              href={inst.proofUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-50 text-[#7C248C] font-bold text-[11px] transition"
+                            >
+                              <Eye className="w-3 h-3" /> Proof
+                            </a>
+                          )}
+                          {(inst.status === "PENDING" || inst.status === "REJECTED") && (
+                            <label className="px-3 py-1.5 rounded-lg jvm-gradient-bg text-white font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-95 transition">
+                              {uploadingId === inst.id ? (
+                                <>
+                                  <Loader2 className="w-3 h-3 animate-spin" /> Uploading...
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-3 h-3" /> Upload Proof
+                                </>
+                              )}
+                              <input
+                                type="file"
+                                accept="image/*,.pdf"
+                                disabled={uploadingId === inst.id}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleSubmitProof(inst.id, f);
+                                  e.target.value = "";
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         ))

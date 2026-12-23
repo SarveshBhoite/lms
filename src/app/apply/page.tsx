@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Upload, QrCode, CheckCircle2, Loader2, ShieldCheck, Copy } from "lucide-react";
+import { Upload, QrCode, CheckCircle2, Loader2, ShieldCheck, Copy, X, Maximize2 } from "lucide-react";
 
 export default function StudentApplyPage() {
   const [courses, setCourses] = useState<any[]>([]);
@@ -11,6 +11,7 @@ export default function StudentApplyPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [showQrModal, setShowQrModal] = useState(false);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -50,14 +51,43 @@ export default function StudentApplyPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const formatINR = (amount: number) => `₹${Math.round(amount || 0).toLocaleString("en-IN")}`;
   const selectedCourse = courses.find((c) => c.id === form.courseId);
-  const selectedFee = selectedCourse
-    ? form.mode === "RECORDED"
-      ? selectedCourse.recordedFee
-      : form.mode === "PHYSICAL"
-      ? selectedCourse.physicalFee
-      : selectedCourse.onlineFee
-    : 0;
+  const feeBreakdown = (() => {
+    if (!selectedCourse) return null;
+    const totalFee =
+      form.mode === "ONLINE"
+        ? Number(selectedCourse.onlineFee) || 0
+        : form.mode === "RECORDED"
+        ? Number(selectedCourse.recordedFee) || 0
+        : Number(selectedCourse.physicalFee) || 0;
+    if (totalFee <= 0) return null;
+
+    const rawInst =
+      form.mode === "ONLINE"
+        ? selectedCourse.onlineInstallments
+        : form.mode === "RECORDED"
+        ? selectedCourse.recordedInstallments
+        : selectedCourse.physicalInstallments;
+    const instList: { title?: string; amount?: number }[] = Array.isArray(rawInst) ? rawInst : [];
+    const hasInst = instList.length > 0;
+    const firstInstallment = hasInst ? Number(instList[0].amount) || totalFee : totalFee;
+    const remainingAmount = Math.max(0, totalFee - firstInstallment);
+
+    return {
+      totalFee,
+      firstInstallment,
+      isFullPayment: remainingAmount === 0,
+      remainingAmount,
+      remainingCount: hasInst ? Math.max(0, instList.length - 1) : 0,
+    };
+  })();
+  const showQr = Boolean(settings?.showQrCode !== false && settings?.upiQrUrl);
+  const showUpi = Boolean(settings?.showUpiId !== false && settings?.upiId);
+  const showBank = Boolean(
+    settings?.showBankDetails !== false &&
+      (settings?.bankName || settings?.accountNumber || settings?.ifscCode)
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -230,31 +260,132 @@ export default function StudentApplyPage() {
                 <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                   <QrCode className="w-4 h-4 text-[#7C248C]" /> Initial Fee Payment &amp; Proof (Mandatory)
                 </h3>
-                {selectedFee > 0 && (
+                {feeBreakdown && feeBreakdown.totalFee > 0 && (
                   <span className="px-3 py-1 rounded-full bg-white border border-purple-200 font-black text-[#7C248C]">
-                    Mode Fee: ₹{selectedFee.toLocaleString()}
+                    Total Course Fee: {formatINR(feeBreakdown.totalFee)}
                   </span>
                 )}
               </div>
 
-              {settings && (settings.upiQrUrl || settings.upiId) && (
+              {/* Dynamic Course & Mode Fee Breakdown */}
+              {feeBreakdown && feeBreakdown.totalFee > 0 && (
+                <div className="rounded-2xl bg-white border border-purple-200/80 p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Total Course Fee
+                      </span>
+                      <span className="text-lg font-black text-slate-900">
+                        {formatINR(feeBreakdown.totalFee)}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C248C] block">
+                        {feeBreakdown.isFullPayment ? "Pay Now (Full Payment)" : "Pay Now (1st Installment)"}
+                      </span>
+                      <span className="text-lg font-black text-[#E01E6A]">
+                        {formatINR(feeBreakdown.firstInstallment)}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Remaining Fees
+                      </span>
+                      <span className="text-sm font-black text-slate-800">
+                        {feeBreakdown.isFullPayment
+                          ? "₹0 (Paid in full)"
+                          : `${formatINR(feeBreakdown.remainingAmount)}${
+                              feeBreakdown.remainingCount > 0
+                                ? ` (${feeBreakdown.remainingCount} installment${feeBreakdown.remainingCount > 1 ? "s" : ""})`
+                                : ""
+                            }`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-slate-600 bg-purple-50/50 border border-purple-100 rounded-xl p-3">
+                    <strong className="text-slate-900">Placement Support Fees (After Placement):</strong>{" "}
+                    Option 1: First month&apos;s salary (e.g., if ₹90,000 pay ₹90,000; if ₹80,000 pay ₹80,000).{" "}
+                    Option 2: One-time ₹50,000 on the first day after receiving the offer letter.
+                  </div>
+                </div>
+              )}
+
+              {/* Visible Payment Methods (Controlled by Admin Toggles) */}
+              {(showQr || showUpi || showBank) && (
                 <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start bg-white p-4 rounded-xl border border-slate-200">
-                  {settings.upiQrUrl && (
-                    <img src={settings.upiQrUrl} alt="UPI QR" className="w-32 h-32 object-contain border border-slate-200 rounded-xl p-1" />
+                  {showQr && (
+                    <button
+                      type="button"
+                      onClick={() => setShowQrModal(true)}
+                      className="group relative shrink-0 cursor-pointer"
+                      title="Click to enlarge QR code"
+                    >
+                      <img
+                        src={settings.upiQrUrl}
+                        alt="UPI QR"
+                        className="w-32 h-32 object-contain border border-slate-200 rounded-xl p-1 group-hover:border-[#7C248C] transition"
+                      />
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#7C248C]">
+                        <Maximize2 className="w-3 h-3" /> Tap to enlarge QR
+                      </span>
+                    </button>
                   )}
-                  <div className="space-y-1.5">
-                    {settings.upiId && (
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-slate-900">{settings.upiId}</span>
-                        <button type="button" onClick={() => navigator.clipboard.writeText(settings.upiId)} className="text-[#7C248C] font-bold inline-flex items-center gap-1 cursor-pointer">
+                  <div className="space-y-1.5 flex-1">
+                    {showUpi && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase text-slate-500">UPI ID:</span>
+                        <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
+                          {settings.upiId}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => navigator.clipboard.writeText(settings.upiId)}
+                          className="text-[#7C248C] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
                           <Copy className="w-3 h-3" /> Copy
                         </button>
                       </div>
                     )}
-                    {settings.bankName && (
-                      <p className="text-slate-600">{settings.bankName} • A/C: {settings.accountNumber} • IFSC: {settings.ifscCode}</p>
+                    {showBank && (
+                      <p className="text-slate-600">
+                        {settings.bankName && <><strong>Bank:</strong> {settings.bankName} • </>}
+                        {settings.accountNumber && <><strong>A/C:</strong> {settings.accountNumber} • </>}
+                        {settings.ifscCode && <><strong>IFSC:</strong> {settings.ifscCode}</>}
+                        {settings.accountHolder && <span className="block"><strong>Account Holder:</strong> {settings.accountHolder}</span>}
+                      </p>
                     )}
-                    {settings.instructions && <p className="text-slate-500 text-[11px]">{settings.instructions}</p>}
+                    {settings?.instructions && <p className="text-slate-500 text-[11px]">{settings.instructions}</p>}
+                  </div>
+                </div>
+              )}
+
+              {showQrModal && showQr && (
+                <div
+                  className="fixed inset-0 z-[200] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+                  onClick={() => setShowQrModal(false)}
+                >
+                  <div
+                    className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-black text-slate-900 text-sm">Scan UPI QR to Pay</h4>
+                      <button
+                        type="button"
+                        onClick={() => setShowQrModal(false)}
+                        className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <img
+                      src={settings.upiQrUrl}
+                      alt="UPI QR Code Large"
+                      className="w-72 h-72 mx-auto object-contain rounded-2xl border border-slate-200 p-2 bg-white"
+                    />
+                    {showUpi && (
+                      <p className="font-mono font-bold text-xs text-slate-800">{settings.upiId}</p>
+                    )}
                   </div>
                 </div>
               )}
