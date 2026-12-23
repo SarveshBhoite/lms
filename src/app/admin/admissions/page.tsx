@@ -40,6 +40,8 @@ function AdmissionStepper({ status }: { status: string }) {
 export default function AdminAdmissionsPage() {
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<any[]>([]);
+  const [batches, setBatches] = useState<any[]>([]);
+  const [selectedBatchId, setSelectedBatchId] = useState<string>("");
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedApp, setSelectedApp] = useState<any>(null);
@@ -58,6 +60,7 @@ export default function AdminAdmissionsPage() {
       if (json.success && json.data) {
         const list = json.data.applications || [];
         setApplications(list);
+        setBatches(json.data.batches || []);
         if (selectedApp) {
           const updated = list.find((a: any) => a.id === selectedApp.id);
           if (updated) setSelectedApp(updated);
@@ -85,7 +88,11 @@ export default function AdminAdmissionsPage() {
       const res = await fetch(`/api/admin/admissions/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, rejectionNote }),
+        body: JSON.stringify({
+          action,
+          rejectionNote,
+          ...(action === "APPROVE_FINAL" && selectedBatchId ? { batchId: selectedBatchId } : {}),
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Action failed");
@@ -296,6 +303,20 @@ export default function AdminAdmissionsPage() {
               )}
               {selectedApp.status === "TERMS_SUBMITTED" && (
                 <>
+                  <select
+                    value={selectedBatchId}
+                    onChange={(e) => setSelectedBatchId(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-semibold mr-auto"
+                  >
+                    <option value="">No Batch Assigned Yet (Optional)</option>
+                    {batches
+                      .filter((b) => b.courseId === selectedApp.courseId)
+                      .map((b) => (
+                        <option key={b.id} value={b.id}>
+                          Assign Batch: {b.name}
+                        </option>
+                      ))}
+                  </select>
                   <button
                     disabled={busyId === selectedApp.id}
                     onClick={() => handleAction(selectedApp.id, "APPROVE_FINAL")}
