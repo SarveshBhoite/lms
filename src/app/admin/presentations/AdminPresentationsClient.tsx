@@ -213,7 +213,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
     switch (currentSlide) {
       case 0:
         return (
-          <div className="h-full flex flex-col justify-between gap-4 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div className="flex items-start justify-between gap-6">
               <div className="max-w-3xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-[#7C248C] text-[11px] font-black uppercase tracking-wider mb-3 pres-fade-up">
@@ -234,7 +234,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               <NetworkIllustration className="hidden lg:block w-52 h-32 shrink-0 opacity-90" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
               {[
                 {
                   num: "1",
@@ -299,7 +299,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 1:
         return (
-          <div className="h-full flex flex-col justify-between gap-5 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-100 text-[#E01E6A] text-[11px] font-black uppercase tracking-wider mb-2 pres-fade-up">
                 JVM Institute
@@ -311,7 +311,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 flex-1 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
               {[
                 {
                   num: "4",
@@ -375,7 +375,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 2:
         return (
-          <div className="h-full flex flex-col justify-between gap-5 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 text-[#7C248C] text-[11px] font-black uppercase tracking-wider mb-2 pres-fade-up">
                 JVM Institute
@@ -387,7 +387,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 flex-1 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
               {[
                 {
                   num: "7",
@@ -450,7 +450,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 3:
         return (
-          <div className="h-full flex flex-col justify-between gap-4 relative z-10">
+          <div className="flex flex-col gap-5 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 JVM INSTITUTE
@@ -465,7 +465,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 flex-1 content-center">
+            <div className="grid grid-cols-1 gap-3.5">
               {[
                 { num: "1.", label: "Daily Attendance:", text: "Attendance in class is mandatory." },
                 { num: "2.", label: "Leave Policy:", text: "Notify us in advance if you need to take leave." },
@@ -504,7 +504,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 4:
         return (
-          <div className="h-full flex flex-col justify-between gap-4 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 COURSE DETAILS
@@ -516,7 +516,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 items-stretch">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-stretch">
               {[
                 {
                   num: "1",
@@ -557,16 +557,16 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               ].map((m, i) => (
                 <div
                   key={m.num}
-                  className="pres-card-pop rounded-2xl bg-[#F8F5FF] border border-purple-200/80 p-5 shadow-sm flex flex-col justify-between"
+                  className="pres-card-pop rounded-2xl bg-[#F8F5FF] border border-purple-200/80 p-6 shadow-sm flex flex-col justify-start gap-4"
                   style={{ animationDelay: `${160 + i * 120}ms` }}
                 >
-                  <div className="flex items-center gap-3 mb-3">
+                  <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${m.color} text-white font-black text-base flex items-center justify-center shrink-0 shadow-md`}>
                       {m.num}
                     </div>
                     <h3 className="text-lg font-black text-[#10162F]">{m.name}</h3>
                   </div>
-                  <div className="space-y-2 text-[13px] sm:text-sm text-slate-700 font-medium">
+                  <div className="space-y-2.5 text-[13px] sm:text-sm text-slate-700 font-medium">
                     <div className="flex items-start gap-2">
                       <Clock className="w-4 h-4 text-[#7C248C] shrink-0 mt-0.5" />
                       <span><strong className="text-[#10162F]">Duration:</strong> {m.duration}</span>
@@ -588,7 +588,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 5:
         return (
-          <div className="h-full flex flex-col justify-between gap-4 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 COURSE DETAILS
@@ -600,7 +600,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 flex-1 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
               {[
                 {
                   num: "5",
@@ -632,14 +632,14 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               ].map((m, i) => (
                 <div
                   key={m.num}
-                  className="pres-card-pop rounded-2xl bg-[#F8F5FF] border border-purple-200/80 p-6 shadow-sm flex flex-col justify-between"
+                  className="pres-card-pop rounded-2xl bg-[#F8F5FF] border border-purple-200/80 p-6 shadow-sm flex flex-col justify-start gap-4"
                   style={{ animationDelay: `${160 + i * 140}ms` }}
                 >
                   <div>
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${m.color} text-white font-black text-lg flex items-center justify-center shadow-md mb-4`}>
+                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${m.color} text-white font-black text-lg flex items-center justify-center shadow-md mb-3`}>
                       {m.num}
                     </div>
-                    <h3 className="text-xl font-black text-[#10162F] mb-4">{m.name}</h3>
+                    <h3 className="text-xl font-black text-[#10162F]">{m.name}</h3>
                   </div>
                   <div className="space-y-3 text-sm text-slate-700 font-medium">
                     <div className="flex items-start gap-2.5">
@@ -663,7 +663,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 6:
         return (
-          <div className="h-full flex flex-col justify-between gap-6 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 COURSE DETAILS
@@ -675,7 +675,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               <div
                 className="pres-card-pop rounded-3xl bg-gradient-to-br from-[#F8F5FF] to-purple-50/70 border border-purple-200 p-7 shadow-md h-full flex flex-col justify-center"
                 style={{ animationDelay: "180ms" }}
@@ -729,7 +729,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 7:
         return (
-          <div className="h-full flex flex-col justify-between gap-4 relative z-10">
+          <div className="flex flex-col gap-5 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 COURSE DETAILS
@@ -767,7 +767,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
               <div
                 className="pres-card-pop rounded-2xl bg-gradient-to-br from-[#10162F] to-[#1E2B88] text-white p-6 shadow-md flex flex-col justify-center"
                 style={{ animationDelay: "460ms" }}
@@ -815,7 +815,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 8:
         return (
-          <div className="h-full flex flex-col justify-between gap-4 relative z-10">
+          <div className="flex flex-col gap-5 relative z-10 w-full">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
@@ -830,7 +830,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               <NetworkIllustration className="hidden lg:block w-44 h-28 shrink-0 opacity-85" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 flex-1 content-center">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { title: "Career Path Guidance:", text: "Assistance in choosing the right career path in Data Engineering." },
                 { title: "Networking Opportunities:", text: "Connect with industry professionals through workshops and seminars." },
@@ -865,7 +865,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
       case 9:
         return (
-          <div className="h-full flex flex-col justify-between gap-6 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 JVM INSTITUTE
@@ -877,16 +877,16 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               <div
-                className="pres-card-pop rounded-3xl bg-gradient-to-br from-[#10162F] via-[#1E2B88] to-[#7C248C] text-white p-7 shadow-xl flex flex-col justify-between h-full"
+                className="pres-card-pop rounded-3xl bg-gradient-to-br from-[#10162F] via-[#1E2B88] to-[#7C248C] text-white p-8 shadow-xl flex flex-col justify-start gap-5"
                 style={{ animationDelay: "180ms" }}
               >
                 <div>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-pink-200 text-xs font-black uppercase tracking-wider mb-3">
                     <IndianRupee className="w-3.5 h-3.5" /> Live classes:
                   </span>
-                  <div className="text-4xl sm:text-5xl font-black tracking-tight text-white mb-4">
+                  <div className="text-4xl sm:text-5xl font-black tracking-tight text-white">
                     1,00,000/-
                   </div>
                 </div>
@@ -896,14 +896,14 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               </div>
 
               <div
-                className="pres-card-pop rounded-3xl bg-gradient-to-br from-[#7C248C] to-[#E01E6A] text-white p-7 shadow-xl flex flex-col justify-between h-full"
+                className="pres-card-pop rounded-3xl bg-gradient-to-br from-[#7C248C] to-[#E01E6A] text-white p-8 shadow-xl flex flex-col justify-start gap-5"
                 style={{ animationDelay: "320ms" }}
               >
                 <div>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-purple-100 text-xs font-black uppercase tracking-wider mb-3">
                     <IndianRupee className="w-3.5 h-3.5" /> Recorded classes:
                   </span>
-                  <div className="text-4xl sm:text-5xl font-black tracking-tight text-white mb-4">
+                  <div className="text-4xl sm:text-5xl font-black tracking-tight text-white">
                     80,000/-
                   </div>
                 </div>
@@ -918,7 +918,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
       case 10:
       default:
         return (
-          <div className="h-full flex flex-col justify-between gap-6 relative z-10">
+          <div className="flex flex-col gap-6 relative z-10 w-full">
             <div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E01E6A] pres-fade-up block">
                 PAYMENT CONDITIONS
@@ -930,7 +930,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               />
             </div>
 
-            <div className="space-y-4 flex-1 flex flex-col justify-center">
+            <div className="space-y-4">
               <div
                 className="pres-slide-row rounded-2xl bg-[#F8F5FF] border-l-4 border-[#7C248C] p-6 shadow-sm flex items-start gap-4"
                 style={{ animationDelay: "180ms" }}
@@ -1151,14 +1151,14 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
           </div>
 
           {/* Slide Canvas */}
-          <div className="flex-1 overflow-y-auto bg-gradient-to-br from-[#FBF9FF] via-white to-[#FFF7FA] p-6 sm:p-10 relative min-h-[520px] flex flex-col justify-between">
+          <div className="flex-1 overflow-y-auto bg-gradient-to-br from-[#FBF9FF] via-white to-[#FFF7FA] p-6 sm:p-10 relative min-h-[520px] flex flex-col">
             {/* Ambient subtle corner glows */}
             <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-purple-200/30 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-pink-200/25 blur-3xl pointer-events-none" />
 
             <div
               key={`${currentSlide}-${animKey}`}
-              className={`flex-1 flex flex-col justify-center ${
+              className={`w-full max-w-6xl mx-auto my-auto ${
                 direction === "next" ? "pres-stage-next" : "pres-stage-prev"
               }`}
             >
@@ -1166,7 +1166,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             </div>
 
             {/* Verbatim PDF Footer on every slide */}
-            <div className="mt-6 pt-3 border-t border-purple-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-medium relative z-10">
+            <div className="w-full max-w-6xl mx-auto mt-auto pt-4 border-t border-purple-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-medium relative z-10">
               <span>© 2026 JVM Institute Pvt Ltd. All rights reserved.</span>
               <span className="inline-flex items-center gap-1.5 text-[#7C248C] font-semibold">
                 <Globe className="w-3.5 h-3.5" /> Website: https://www.jvminstitute.com
