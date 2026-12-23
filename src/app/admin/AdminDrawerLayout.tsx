@@ -33,6 +33,7 @@ interface AdminDrawerProps {
   unreadNotificationsCount: number;
   activeBatchesCount: number;
   totalStudentsCount: number;
+  pendingAdmissionsCount?: number;
   children: React.ReactNode;
 }
 
@@ -41,6 +42,7 @@ export default function AdminDrawerLayout({
   unreadNotificationsCount,
   activeBatchesCount,
   totalStudentsCount,
+  pendingAdmissionsCount = 0,
   children,
 }: AdminDrawerProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -79,7 +81,13 @@ export default function AdminDrawerLayout({
     { name: "Content Library", href: "/admin/content", icon: FileBox },
     { name: "Recorded Lectures", href: "/admin/recorded-lectures", icon: Film },
     { name: "Fees & Payments", href: "/admin/fees", icon: IndianRupee },
-    { name: "Admissions", href: "/admin/admissions", icon: Users },
+    {
+      name: "Admissions",
+      href: "/admin/admissions",
+      icon: Users,
+      badge: pendingAdmissionsCount,
+      badgeTooltip: "Pending admissions",
+    },
     {
       name: "Batches & Cohorts",
       href: "/admin/batches",

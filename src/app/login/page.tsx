@@ -56,6 +56,10 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
+        if (data.redirectUrl) {
+          router.push(data.redirectUrl);
+          return;
+        }
         throw new Error(data.error || "Invalid login credentials");
       }
 
@@ -217,6 +221,13 @@ export default function LoginPage() {
             </p>
           </div>
         </div>
+
+        <p className="mt-6 text-center text-xs text-slate-500">
+          New student?{" "}
+          <Link href="/apply" className="font-bold text-[#7C248C] hover:text-[#E01E6A] transition">
+            Apply for Admission
+          </Link>
+        </p>
       </div>
     </div>
   );

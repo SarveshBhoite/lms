@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import { requireAdmin, handleApiError } from "@/lib/rbac";
 import prisma from "@/lib/prisma";
 import { sendBrevoEmail } from "@/lib/email";
@@ -22,10 +23,9 @@ export async function PATCH(
 
     const course = await prisma.course.findUnique({ where: { id: app.courseId } });
     const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : "http://localhost:3000");
+      process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes("localhost")
+        ? process.env.NEXT_PUBLIC_APP_URL
+        : "https://lms.jvminstitute.com";
 
     // STAGE 1: Approve Payment -> Send Brevo email with Terms & Conditions PDF attached + upload link
     if (action === "APPROVE_PAYMENT") {
@@ -108,19 +108,29 @@ export async function PATCH(
       return NextResponse.json({ success: true, message: "Application rejected and email sent." });
     }
 
-    // STAGE 3: Final Approval -> Create User, UserProfile, Enrollment, FeePlan + Send Congratulations Email
+    // STAGE 3: Final Approval -> Create User with fresh temp password, Enrollment (+ optional batch), & Send Congratulations Email
     if (action === "APPROVE_FINAL") {
+      const assignedBatchId = body.batchId ? String(body.batchId) : null;
+      const assignedBatch = assignedBatchId
+        ? await prisma.batch.findUnique({ where: { id: assignedBatchId } })
+        : null;
+
+      // Reset password to a fresh temporary password
+      const tempPassword = `JVM@${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      const newPasswordHash = await bcrypt.hash(tempPassword, 10);
+
       const user = await prisma.user.upsert({
         where: { email: app.email },
         update: {
           name: app.fullName,
+          passwordHash: newPasswordHash,
           role: "STUDENT",
           isActive: true,
         },
         create: {
           email: app.email,
           name: app.fullName,
-          passwordHash: app.passwordHash,
+          passwordHash: newPasswordHash,
           role: "STUDENT",
           isActive: true,
         },
@@ -128,47 +138,61 @@ export async function PATCH(
 
       await prisma.enrollment.upsert({
         where: { userId_courseId: { userId: user.id, courseId: app.courseId } },
-        update: { mode: app.mode, status: "ACTIVE" },
+        update: {
+          mode: app.mode,
+          status: "ACTIVE",
+          ...(assignedBatch ? { batchId: assignedBatch.id } : {}),
+        },
         create: {
           userId: user.id,
           courseId: app.courseId,
+          batchId: assignedBatch?.id || null,
           mode: app.mode,
           status: "ACTIVE",
         },
       });
 
+      if (assignedBatch) {
+        await prisma.batchStudent.upsert({
+          where: { batchId_userId: { batchId: assignedBatch.id, userId: user.id } },
+          update: {},
+          create: { batchId: assignedBatch.id, userId: user.id },
+        });
+      }
+
       await prisma.studentApplication.update({
         where: { id },
-        data: { status: "APPROVED", rejectionNote: null },
+        data: { status: "APPROVED", tempPassword, rejectionNote: null },
       });
 
       await sendBrevoEmail({
         to: app.email,
         toName: app.fullName,
-        subject: `Welcome to JVM Institute — Enrolled in ${course?.title || "Your Course"}!`,
+        subject: `Congratulations & Welcome to JVM Institute — ${course?.title || "Your Course"}!`,
         htmlContent: `
           <div style="font-family: system-ui, sans-serif; color: #1e293b; max-width: 600px;">
             <h2 style="color: #7c248c;">Congratulations, ${app.fullName}!</h2>
-            <p>Your Terms &amp; Conditions PDF has been verified and your enrollment is now <strong>ACTIVE</strong>!</p>
+            <p>Your Terms &amp; Conditions PDF has been verified and your admission is now <strong>COMPLETE &amp; ACTIVE</strong>!</p>
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 16px 0;">
               <p style="margin: 4px 0;"><strong>Course:</strong> ${course?.title || "Assigned Course"}</p>
-              <p style="margin: 4px 0;"><strong>Mode:</strong> ${app.mode}</p>
+              <p style="margin: 4px 0;"><strong>Learning Mode:</strong> ${app.mode}</p>
+              <p style="margin: 4px 0;"><strong>Assigned Batch:</strong> ${assignedBatch ? assignedBatch.name : "Batch not assigned yet"}</p>
               <p style="margin: 4px 0;"><strong>Login Email:</strong> ${app.email}</p>
-              ${app.tempPassword ? `<p style="margin: 4px 0;"><strong>Password:</strong> ${app.tempPassword}</p>` : ""}
+              <p style="margin: 4px 0;"><strong>Temporary Password:</strong> <code>${tempPassword}</code></p>
             </div>
             <p>
               <a href="${baseUrl}/login" style="background: #7c248c; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
                 Login to JVM LMS
               </a>
             </p>
-            <p style="font-size: 12px; color: #64748b;">You can change your password anytime inside your Profile settings.</p>
+            <p style="font-size: 12px; color: #64748b;">For security, your sign-up password has been reset to the temporary password above. You can change it anytime from your <strong>Profile</strong> settings after logging in.</p>
           </div>
         `,
       });
 
       return NextResponse.json({
         success: true,
-        message: "Student fully onboarded, enrolled, and welcome email sent via Brevo!",
+        message: "Student fully onboarded, temp password generated, and welcome email sent via Brevo!",
       });
     }
 

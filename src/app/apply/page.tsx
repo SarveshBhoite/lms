@@ -101,8 +101,10 @@ export default function StudentApplyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFC] py-10 px-4">
-      <div className="max-w-3xl mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-[#FAFAFC] to-pink-50 py-10 px-4 relative overflow-hidden">
+      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-purple-300/20 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-pink-300/20 blur-3xl pointer-events-none" />
+      <div className="max-w-3xl mx-auto space-y-6 relative z-10">
         <div className="rounded-3xl jvm-gradient-bg p-6 sm:p-8 text-white shadow-lg shadow-purple-900/20 flex items-center gap-4">
           <img src="/jvm_logo-bg.png" alt="JVM Logo" className="h-12 w-auto bg-white p-1.5 rounded-xl shrink-0" />
           <div>

@@ -42,6 +42,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     unreadNotificationsCount,
     activeBatchesCount,
     totalStudentsCount,
+    pendingAdmissionsCount,
   ] = await Promise.all([
     prisma.notification.count({
       where: { userId: session.userId, isRead: false },
@@ -51,6 +52,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }),
     prisma.user.count({
       where: { role: "STUDENT", isActive: true },
+    }),
+    prisma.studentApplication.count({
+      where: { status: { in: ["PENDING_PAYMENT_REVIEW", "TERMS_SUBMITTED"] } },
     }),
   ]);
 
@@ -65,6 +69,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       unreadNotificationsCount={unreadNotificationsCount}
       activeBatchesCount={activeBatchesCount}
       totalStudentsCount={totalStudentsCount}
+      pendingAdmissionsCount={pendingAdmissionsCount}
     >
       {children}
     </AdminDrawerLayout>
