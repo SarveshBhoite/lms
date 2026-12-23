@@ -20,6 +20,9 @@ export default function StudentFeesClient() {
   const [feePlans, setFeePlans] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [payModalInst, setPayModalInst] = useState<any>(null);
+  const [payProofFile, setPayProofFile] = useState<File | null>(null);
+  const [previewProof, setPreviewProof] = useState<{ url: string; title: string } | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [utrInputs, setUtrInputs] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -310,56 +313,39 @@ export default function StudentFeesClient() {
                           {inst.status.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="py-3 px-4 min-w-[180px]">
-                        {inst.status === "PENDING" || inst.status === "REJECTED" ? (
-                          <input
-                            type="text"
-                            placeholder="UTR / Ref No. (optional)"
-                            value={utrInputs[inst.id] || ""}
-                            onChange={(e) => setUtrInputs({ ...utrInputs, [inst.id]: e.target.value })}
-                            className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
-                          />
-                        ) : (
-                          <span className="font-mono text-[11px] text-slate-600">
-                            {inst.utrNumber || "—"}
-                          </span>
-                        )}
+                      <td className="py-3 px-4 min-w-[140px]">
+                        <span className="font-mono text-[11px] text-slate-600">
+                          {inst.utrNumber || "—"}
+                        </span>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-2">
                           {inst.proofUrl && (
-                            <a
-                              href={inst.proofUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-50 text-[#7C248C] font-bold text-[11px] transition"
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewProof({
+                                  url: inst.proofUrl,
+                                  title: `${plan.courseTitle} — ${inst.title} Proof`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-50 text-[#7C248C] font-bold text-[11px] transition cursor-pointer"
                             >
                               <Eye className="w-3 h-3" /> Proof
-                            </a>
+                            </button>
                           )}
                           {(inst.status === "PENDING" || inst.status === "REJECTED") && (
-                            <label className="px-3 py-1.5 rounded-lg jvm-gradient-bg text-white font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-95 transition">
-                              {uploadingId === inst.id ? (
-                                <>
-                                  <Loader2 className="w-3 h-3 animate-spin" /> Uploading...
-                                </>
-                              ) : (
-                                <>
-                                  <Upload className="w-3 h-3" /> Upload Proof
-                                </>
-                              )}
-                              <input
-                                type="file"
-                                accept="image/*,.pdf"
-                                disabled={uploadingId === inst.id}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) handleSubmitProof(inst.id, f);
-                                  e.target.value = "";
-                                }}
-                                className="hidden"
-                              />
-                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayModalInst({ ...inst, courseTitle: plan.courseTitle });
+                                setPayProofFile(null);
+                              }}
+                              className="px-3 py-1.5 rounded-lg jvm-gradient-bg text-white font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-95 transition"
+                            >
+                              <Upload className="w-3 h-3" />{" "}
+                              {inst.status === "REJECTED" ? "Resubmit Payment" : "Pay Installment"}
+                            </button>
                           )}
                         </div>
                       </td>
@@ -370,6 +356,144 @@ export default function StudentFeesClient() {
             </div>
           </div>
         ))
+      )}
+
+      {/* Pay Installment Modal */}
+      {payModalInst && (
+        <div
+          className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPayModalInst(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-gradient-to-r from-[#1E2B88] via-[#7C248C] to-[#E01E6A] text-white flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm">Pay {payModalInst.title}</h3>
+                <p className="text-[11px] text-white/80">
+                  {payModalInst.courseTitle} • ₹{payModalInst.amount.toLocaleString()}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPayModalInst(null)}
+                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs">
+              {payModalInst.adminRemarks && payModalInst.status === "REJECTED" && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">
+                  <strong>Admin Note:</strong> {payModalInst.adminRemarks}
+                </div>
+              )}
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  UTR / Transaction Reference No. (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter UPI / bank reference number"
+                  value={utrInputs[payModalInst.id] || ""}
+                  onChange={(e) =>
+                    setUtrInputs({ ...utrInputs, [payModalInst.id]: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Payment Proof Screenshot / PDF *
+                </label>
+                <label className="flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed border-purple-300 bg-purple-50/30 cursor-pointer hover:border-[#7C248C] transition text-center">
+                  <Upload className="w-5 h-5 text-[#7C248C] mb-1" />
+                  <span className="font-bold text-slate-800">
+                    {payProofFile ? payProofFile.name : "Choose Payment Proof File *"}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, or PDF (required)</span>
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={(e) => setPayProofFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPayModalInst(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!payProofFile || uploadingId === payModalInst.id}
+                  onClick={async () => {
+                    if (!payProofFile) return;
+                    await handleSubmitProof(payModalInst.id, payProofFile);
+                    setPayModalInst(null);
+                    setPayProofFile(null);
+                  }}
+                  className="px-4 py-2 rounded-xl jvm-gradient-bg text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  {uploadingId === payModalInst.id ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Submitting...
+                    </>
+                  ) : (
+                    "Submit Payment Proof"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-App Payment Proof Viewer Modal */}
+      {previewProof && (
+        <div
+          className="fixed inset-0 z-[210] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPreviewProof(null)}
+        >
+          <div
+            className="w-full max-w-4xl h-[86vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#10162F] text-white flex items-center justify-between shrink-0">
+              <span className="font-extrabold text-sm truncate">{previewProof.title}</span>
+              <button
+                type="button"
+                onClick={() => setPreviewProof(null)}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-rose-600 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 bg-slate-100 p-3 flex items-center justify-center overflow-hidden">
+              {previewProof.url.toLowerCase().includes(".pdf") ? (
+                <iframe
+                  src={`${previewProof.url}#toolbar=1&navpanes=0`}
+                  title={previewProof.title}
+                  className="w-full h-full rounded-2xl bg-white border border-slate-200"
+                />
+              ) : (
+                <img
+                  src={previewProof.url}
+                  alt={previewProof.title}
+                  className="max-h-full max-w-full object-contain rounded-xl shadow-md"
+                />
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
