@@ -50,7 +50,6 @@ interface CourseItem {
 }
 
 const TOTAL_SLIDES = 11;
-const DE_GENAI_PDF_URL = "/presentations/de-with-genai-presentation.pdf";
 
 const SLIDE_LABELS = [
   "Welcome & Uniqueness (1–3)",
@@ -179,8 +178,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
     selectedId === "de-with-genai-default" ||
     (selectedCourseObj ? isDeWithGenAiCourse(selectedCourseObj.title) : false);
 
-  const activePdfUrl =
-    selectedCourseObj?.presentationPdfUrl || (hasInteractiveDeck ? DE_GENAI_PDF_URL : null);
+  const activePdfUrl = selectedCourseObj?.presentationPdfUrl || null;
 
   const goToSlide = useCallback(
     (index: number) => {
@@ -1528,7 +1526,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
           {(hasInteractiveDeck || activePdfUrl) && (
             <>
-              {activePdfUrl && (
+              {activePdfUrl ? (
                 <button
                   type="button"
                   onClick={() => setShowPdfModal(true)}
@@ -1536,6 +1534,10 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                 >
                   <FileText className="w-4 h-4" /> Open Original PDF
                 </button>
+              ) : (
+                <span className="px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-bold inline-flex items-center gap-1.5">
+                  <FileText className="w-4 h-4" /> No PDF Uploaded
+                </span>
               )}
               <button
                 type="button"
@@ -1581,13 +1583,19 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={() => setShowPdfModal(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-purple-50 text-slate-700 hover:text-[#7C248C] text-[11px] font-bold border border-transparent hover:border-purple-200 transition cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" /> PDF View
-              </button>
+              {activePdfUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setShowPdfModal(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-purple-50 text-slate-700 hover:text-[#7C248C] text-[11px] font-bold border border-transparent hover:border-purple-200 transition cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" /> PDF View
+                </button>
+              ) : (
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 text-slate-400 text-[11px] font-bold border border-slate-200/70">
+                  <FileText className="w-3.5 h-3.5" /> No PDF Uploaded
+                </span>
+              )}
               <button
                 type="button"
                 onClick={toggleFullscreen}
