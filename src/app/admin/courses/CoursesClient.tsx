@@ -39,6 +39,7 @@ interface CourseItem {
   slug: string;
   description: string;
   thumbnailUrl?: string | null;
+  presentationPdfUrl?: string | null;
   objectives: string[];
   durationHours: number;
   level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
@@ -244,6 +245,7 @@ export default function CoursesClient({
         body: JSON.stringify({
           title: formData.title,
           thumbnailUrl: formData.thumbnailUrl || null,
+        presentationPdfUrl: formData.presentationPdfUrl || null,
           description: formData.description,
           durationHours: Number(formData.durationHours),
           level: formData.level,
@@ -296,6 +298,7 @@ export default function CoursesClient({
         body: JSON.stringify({
           title: formData.title,
           thumbnailUrl: formData.thumbnailUrl || null,
+        presentationPdfUrl: formData.presentationPdfUrl || null,
           description: formData.description,
           durationHours: Number(formData.durationHours),
           level: formData.level,
@@ -382,6 +385,7 @@ export default function CoursesClient({
     setFormData({
       title: course.title,
       thumbnailUrl: course.thumbnailUrl || "",
+      presentationPdfUrl: course.presentationPdfUrl || "",
       description: course.description,
       durationHours: course.durationHours,
       level: course.level,
@@ -402,6 +406,7 @@ export default function CoursesClient({
     setFormData({
       title: "",
       thumbnailUrl: "",
+      presentationPdfUrl: "",
       description: "",
       durationHours: 10,
       level: "BEGINNER",

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import AdminPresentationsClient from "./AdminPresentationsClient";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminPresentationsPage() {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") {

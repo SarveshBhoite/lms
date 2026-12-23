@@ -476,7 +476,21 @@ export default function CourseDetailClient({
       }
 
       setCourseFormData((prev) => ({ ...prev, presentationPdfUrl: json.url }));
-      showToast("success", "Course Presentation PDF uploaded! Click Save Changes to apply.");
+
+      // Immediately persist the uploaded PDF URL to the course in DB
+      const saveRes = await fetch(`/api/admin/courses/${course.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ presentationPdfUrl: json.url }),
+      });
+      const saveJson = await saveRes.json();
+      if (!saveRes.ok || !saveJson.success) {
+        throw new Error(saveJson.error || "PDF uploaded, but failed to save to course.");
+      }
+
+      setCourse((prev) => ({ ...prev, presentationPdfUrl: json.url }));
+      router.refresh();
+      showToast("success", "Course Presentation PDF uploaded and saved!");
     } catch (err: any) {
       console.error(err);
       showToast("error", err.message || "Failed to upload PDF");
