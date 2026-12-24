@@ -690,7 +690,10 @@ export default function CoursesClient({
                       {c.title}
                     </Link>
                     <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                      {c.description}
+                      {(c.description || "")
+                        .replace(/<[^>]*>/g, " ")
+                        .replace(/\s+/g, " ")
+                        .trim()}
                     </p>
                   </div>
 
