@@ -49,7 +49,12 @@ interface CourseItem {
   presentationPdfUrl?: string | null;
 }
 
-const TOTAL_SLIDES = 11;
+const ALL_COURSES_FEES_ID = "all-courses-fees";
+const ALL_COURSES_FEES_PDF_URL = "/presentations/all-courses-fees.pdf";
+const FEES_SLIDE_LABELS = [
+  "Course Fees & Payment Structure",
+  "One-Month Courses & Placement Support",
+];
 
 const SLIDE_LABELS = [
   "Welcome & Uniqueness (1–3)",
@@ -158,6 +163,8 @@ function AnimatedTitle({
   );
 }
 
+const TOTAL_SLIDES = 11;
+
 export default function AdminPresentationsClient({ courses }: { courses: CourseItem[] }) {
   const dbMatch = courses.find((c) => isDeWithGenAiCourse(c.title));
   const [selectedId, setSelectedId] = useState<string>(dbMatch?.id || "de-with-genai-default");
@@ -167,6 +174,12 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [animKey, setAnimKey] = useState(0);
   const deckRef = useRef<HTMLDivElement>(null);
+  const pdfModalRef = useRef<HTMLDivElement>(null);
+  const [isPdfFullscreen, setIsPdfFullscreen] = useState(false);
+
+  const isFeesDeck = selectedId === ALL_COURSES_FEES_ID;
+  const activeTotalSlides = isFeesDeck ? 2 : TOTAL_SLIDES;
+  const activeSlideLabels = isFeesDeck ? FEES_SLIDE_LABELS : SLIDE_LABELS;
 
   const selectedCourseObj =
     selectedId === "de-with-genai-default"
@@ -181,24 +194,27 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
 
   const isDeOnly = selectedCourseObj ? isDataEngineeringOnlyCourse(selectedCourseObj.title) : false;
   const hasInteractiveDeck =
+    isFeesDeck ||
     selectedId === "de-with-genai-default" ||
     (selectedCourseObj ? isDeWithGenAiCourse(selectedCourseObj.title) || isDeOnly : false);
 
-  const activePdfUrl = selectedCourseObj?.presentationPdfUrl || null;
+  const activePdfUrl = isFeesDeck
+    ? ALL_COURSES_FEES_PDF_URL
+    : selectedCourseObj?.presentationPdfUrl || null;
 
   const goToSlide = useCallback(
     (index: number) => {
-      if (index < 0 || index >= TOTAL_SLIDES || index === currentSlide) return;
+      if (index < 0 || index >= activeTotalSlides || index === currentSlide) return;
       setDirection(index > currentSlide ? "next" : "prev");
       setCurrentSlide(index);
       setAnimKey((k) => k + 1);
     },
-    [currentSlide]
+    [currentSlide, activeTotalSlides]
   );
 
   const nextSlide = useCallback(() => {
-    if (currentSlide < TOTAL_SLIDES - 1) goToSlide(currentSlide + 1);
-  }, [currentSlide, goToSlide]);
+    if (currentSlide < activeTotalSlides - 1) goToSlide(currentSlide + 1);
+  }, [currentSlide, activeTotalSlides, goToSlide]);
 
   const prevSlide = useCallback(() => {
     if (currentSlide > 0) goToSlide(currentSlide - 1);
@@ -215,8 +231,21 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
     }
   };
 
+  const togglePdfFullscreen = async () => {
+    if (!pdfModalRef.current) return;
+    if (!document.fullscreenElement) {
+      await pdfModalRef.current.requestFullscreen?.();
+    } else {
+      await document.exitFullscreen?.();
+    }
+  };
+
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onFsChange = () => {
+      const fsEl = document.fullscreenElement;
+      setIsFullscreen(Boolean(fsEl && fsEl === deckRef.current));
+      setIsPdfFullscreen(Boolean(fsEl && fsEl === pdfModalRef.current));
+    };
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
@@ -245,7 +274,215 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [hasInteractiveDeck, showPdfModal, nextSlide, prevSlide]);
 
-  const progressPct = ((currentSlide + 1) / TOTAL_SLIDES) * 100;
+  const progressPct = ((currentSlide + 1) / activeTotalSlides) * 100;
+
+  const renderFeesSlideContent = () => {
+    if (currentSlide === 0) {
+      return (
+        <div className="flex flex-col gap-5 relative z-10 w-full">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-[0.22em] text-[#E01E6A] pres-fade-up block">
+                JVM INSTITUTE PVT. LTD. • Baner, Pune | www.jvminstitute.com
+              </span>
+              <AnimatedTitle
+                text="Course Fees & Payment Structure"
+                highlightWords={["Fees", "Payment", "Structure"]}
+                className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#10162F] mt-1"
+              />
+              <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1 pres-fade-up">
+                Choose your preferred course and learning mode (Recorded, Live or Offline).
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              {
+                num: "1",
+                name: "DATA ENGINEERING",
+                rem: "Remaining: ₹10,000 per month",
+                modes: [
+                  { label: "RECORDED MODE", total: "₹65,000", first: "1st installment ₹15,000", tint: "bg-slate-50 border-slate-200" },
+                  { label: "LIVE MODE", total: "₹85,000", first: "1st installment ₹30,000", tint: "bg-purple-50/70 border-purple-200" },
+                  { label: "OFFLINE MODE", total: "₹85,000", first: "1st installment ₹30,000", tint: "bg-pink-50/70 border-pink-200" },
+                ],
+              },
+              {
+                num: "2",
+                name: "DATA ENGINEERING WITH GENERATIVE AI",
+                rem: "Remaining: ₹10,000 per month",
+                modes: [
+                  { label: "RECORDED MODE", total: "₹80,000", first: "1st installment ₹15,000", tint: "bg-slate-50 border-slate-200" },
+                  { label: "LIVE MODE", total: "₹1,00,000", first: "1st installment ₹30,000", tint: "bg-purple-50/70 border-purple-200" },
+                  { label: "OFFLINE MODE", total: "₹1,00,000", first: "1st installment ₹30,000", tint: "bg-pink-50/70 border-pink-200" },
+                ],
+              },
+              {
+                num: "3",
+                name: "DATA ENGINEERING WITH AGENTIC AI",
+                rem: "Remaining: ₹10,000 per month",
+                modes: [
+                  { label: "RECORDED MODE", total: "₹80,000", first: "1st installment ₹15,000", tint: "bg-slate-50 border-slate-200" },
+                  { label: "LIVE MODE", total: "₹1,00,000", first: "1st installment ₹30,000", tint: "bg-purple-50/70 border-purple-200" },
+                  { label: "OFFLINE MODE", total: "₹1,00,000", first: "1st installment ₹30,000", tint: "bg-pink-50/70 border-pink-200" },
+                ],
+              },
+              {
+                num: "4",
+                name: "AI ENGINEERING",
+                rem: "Remaining: ₹10,000 per month",
+                modes: [
+                  { label: "RECORDED MODE", total: "₹60,000", first: "1st installment ₹15,000", tint: "bg-slate-50 border-slate-200" },
+                  { label: "LIVE MODE", total: "₹75,000", first: "1st installment ₹20,000", tint: "bg-purple-50/70 border-purple-200" },
+                  { label: "OFFLINE MODE", total: "₹75,000", first: "1st installment ₹20,000", tint: "bg-pink-50/70 border-pink-200" },
+                ],
+              },
+            ].map((c, idx) => (
+              <div
+                key={c.num}
+                className="pres-card-rise rounded-3xl bg-white border border-slate-200/90 overflow-hidden shadow-[0_12px_32px_-16px_rgba(16,22,47,0.16)]"
+                style={{ animationDelay: `${120 + idx * 100}ms` }}
+              >
+                <div className="h-1.5 w-full bg-gradient-to-r from-[#1E2B88] via-[#7C248C] to-[#E01E6A]" />
+                <div className="p-5 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-xl jvm-gradient-bg text-white font-black text-xs flex items-center justify-center shrink-0">
+                        {c.num}
+                      </span>
+                      <h3 className="font-black text-sm text-[#10162F]">{c.name}</h3>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-purple-50 border border-purple-200 text-[#7C248C] text-[10px] font-bold whitespace-nowrap">
+                      {c.rem}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {c.modes.map((m) => (
+                      <div key={m.label} className={`rounded-2xl border p-2.5 text-center ${m.tint}`}>
+                        <span className="block text-[9px] font-black tracking-wider text-slate-500">
+                          {m.label}
+                        </span>
+                        <span className="block text-base font-black text-[#10162F] mt-0.5 tabular-nums">
+                          {m.total}
+                        </span>
+                        <span className="block text-[10px] font-semibold text-[#7C248C] mt-0.5">
+                          {m.first}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-5 relative z-10 w-full">
+        <div>
+          <span className="text-[11px] font-black uppercase tracking-[0.22em] text-[#E01E6A] pres-fade-up block">
+            JVM INSTITUTE PVT. LTD. • Baner, Pune | www.jvminstitute.com
+          </span>
+          <AnimatedTitle
+            text="One-Month Courses & Placement Support"
+            highlightWords={["One-Month", "Placement", "Support"]}
+            className="text-2xl sm:text-3xl font-black tracking-tight text-[#10162F] mt-1"
+          />
+        </div>
+
+        {/* One-Month Courses Table */}
+        <div className="pres-card-rise rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+          <div className="px-5 py-3 bg-gradient-to-r from-[#1E2B88] via-[#7C248C] to-[#E01E6A] text-white flex flex-wrap items-center justify-between gap-2">
+            <span className="font-black text-xs uppercase tracking-wider">
+              ONE-MONTH COURSES – FULL PAYMENT
+            </span>
+            <span className="text-[11px] font-medium text-white/90">
+              Full payment applies to every one-month course.
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="py-2.5 px-5">Course</th>
+                  <th className="py-2.5 px-5 text-center">Recorded</th>
+                  <th className="py-2.5 px-5 text-center">Live</th>
+                  <th className="py-2.5 px-5 text-center">Offline</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-bold text-slate-800">
+                {[
+                  "AI / MACHINE LEARNING (AI/ML)",
+                  "GENERATIVE AI",
+                  "AGENTIC AI",
+                  "CLAUDE AI",
+                ].map((name) => (
+                  <tr key={name} className="hover:bg-purple-50/30">
+                    <td className="py-2.5 px-5 font-black text-[#10162F]">{name}</td>
+                    <td className="py-2.5 px-5 text-center text-[#7C248C] tabular-nums">₹15,000</td>
+                    <td className="py-2.5 px-5 text-center text-[#E01E6A] tabular-nums">₹20,000</td>
+                    <td className="py-2.5 px-5 text-center text-[#1E2B88] tabular-nums">₹20,000</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Placement Support Fees */}
+        <div className="space-y-3">
+          <div>
+            <span className="text-[11px] font-black uppercase tracking-[0.18em] text-[#7C248C]">
+              PLACEMENT SUPPORT FEES • Applicable to All Courses
+            </span>
+            <p className="text-xs text-slate-600 font-medium mt-0.5">
+              At JVM Institute, placement support fees are payable after successful placement. Students can choose either of the following two payment options:
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="pres-card-rise rounded-3xl bg-white border border-purple-200 p-5 shadow-sm space-y-2" style={{ animationDelay: "200ms" }}>
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl jvm-gradient-bg text-white font-black text-xs flex items-center justify-center">
+                  1
+                </span>
+                <h4 className="font-black text-sm text-[#10162F]">
+                  Option 1: Payment from First Salary
+                </h4>
+              </div>
+              <p className="text-xs text-slate-700 font-medium leading-relaxed">
+                After getting placed, you need to pay an amount equivalent to your first month&apos;s salary.
+              </p>
+              <div className="text-xs text-slate-600 bg-purple-50/70 rounded-xl p-3 border border-purple-100 space-y-1">
+                <div className="font-bold text-[#7C248C]">For example:</div>
+                <div>If your first month&apos;s salary is ₹90,000, you need to pay ₹90,000.</div>
+                <div>If your first month&apos;s salary is ₹80,000, you need to pay ₹80,000.</div>
+              </div>
+            </div>
+            <div className="pres-card-rise rounded-3xl bg-white border border-pink-200 p-5 shadow-sm space-y-2" style={{ animationDelay: "320ms" }}>
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C248C] to-[#E01E6A] text-white font-black text-xs flex items-center justify-center">
+                  2
+                </span>
+                <h4 className="font-black text-sm text-[#10162F]">
+                  Option 2: One-Time Payment After Receiving the Offer Letter
+                </h4>
+              </div>
+              <p className="text-xs text-slate-700 font-medium leading-relaxed">
+                If you do not wish to pay from your first salary, you can choose to pay a fixed placement support fee of
+              </p>
+              <div className="text-3xl font-black text-[#E01E6A] tabular-nums">₹50,000</div>
+              <p className="text-xs text-slate-600 font-medium">
+                This payment must be made on the first day after receiving your offer letter.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderSlideContent = () => {
     switch (currentSlide) {
@@ -1547,6 +1784,9 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             {!dbMatch && (
               <option value="de-with-genai-default">Data Engineering with Gen AI (Interactive Deck)</option>
             )}
+            <option value={ALL_COURSES_FEES_ID}>
+              All Courses Fees &amp; Payment Structure — (Interactive Deck)
+            </option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}{" "}
@@ -1601,10 +1841,12 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
               <div className="h-5 w-px bg-slate-200 hidden sm:block" />
               <div className="truncate">
                 <span className="text-xs font-black text-[#10162F] block truncate">
-                  {selectedCourseObj?.title || "Data Engineering with Gen AI"}
+                  {isFeesDeck
+                    ? "All Courses Fees & Payment Structure"
+                    : selectedCourseObj?.title || "Data Engineering with Gen AI"}
                 </span>
                 <span className="text-[10px] text-[#7C248C] font-mono font-bold">
-                  Slide {currentSlide + 1} of {TOTAL_SLIDES} • {SLIDE_LABELS[currentSlide]}
+                  Slide {currentSlide + 1} of {activeTotalSlides} • {activeSlideLabels[currentSlide]}
                 </span>
               </div>
             </div>
@@ -1662,17 +1904,26 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
                 direction === "next" ? "pres-stage-next" : "pres-stage-prev"
               }`}
             >
-              {renderSlideContent()}
+              {isFeesDeck ? renderFeesSlideContent() : renderSlideContent()}
             </div>
 
             {/* Verbatim PDF Footer on every slide */}
             <div className="w-full max-w-6xl mx-auto mt-auto pt-5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-semibold relative z-10">
-              <span>© 2026 JVM Institute Pvt Ltd. All rights reserved.</span>
-              <span className="inline-flex items-center gap-1.5 text-[#7C248C] font-bold">
-                <Globe className="w-3.5 h-3.5" /> Website: https://www.jvminstitute.com
-              </span>
+              {isFeesDeck ? (
+                <>
+                  <span>Learn Today. Lead Tomorrow. Build Your Career with JVM.</span>
+                  <span>+91 84462 84162 | infojvminstitute@gmail.com | www.jvminstitute.com</span>
+                </>
+              ) : (
+                <>
+                  <span>© 2026 JVM Institute Pvt Ltd. All rights reserved.</span>
+                  <span className="inline-flex items-center gap-1.5 text-[#7C248C] font-bold">
+                    <Globe className="w-3.5 h-3.5" /> Website: https://www.jvminstitute.com
+                  </span>
+                </>
+              )}
               <span className="font-mono font-bold text-[#10162F]">
-                {currentSlide + 1} / {TOTAL_SLIDES}
+                {currentSlide + 1} / {activeTotalSlides}
               </span>
             </div>
           </div>
@@ -1689,12 +1940,12 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             </button>
 
             <div className="flex items-center gap-1.5 flex-wrap justify-center">
-              {Array.from({ length: TOTAL_SLIDES }).map((_, idx) => (
+              {Array.from({ length: activeTotalSlides }).map((_, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => goToSlide(idx)}
-                  title={`${idx + 1}. ${SLIDE_LABELS[idx]}`}
+                  title={`${idx + 1}. ${activeSlideLabels[idx]}`}
                   className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
                     idx === currentSlide
                       ? "w-9 bg-gradient-to-r from-[#1E2B88] via-[#7C248C] to-[#E01E6A] shadow-sm"
@@ -1707,7 +1958,7 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
             <button
               type="button"
               onClick={nextSlide}
-              disabled={currentSlide === TOTAL_SLIDES - 1}
+              disabled={currentSlide === activeTotalSlides - 1}
               className="px-4 py-2 rounded-xl jvm-gradient-bg disabled:opacity-40 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-md shadow-purple-900/20 hover:opacity-95 transition cursor-pointer disabled:cursor-not-allowed"
             >
               Next <ChevronRight className="w-4 h-4" />
@@ -1773,28 +2024,49 @@ export default function AdminPresentationsClient({ courses }: { courses: CourseI
         </div>
       )}
 
-      {/* Original PDF Viewer Modal */}
+      {/* Original PDF Viewer Modal (Supports Fullscreen!) */}
       {showPdfModal && activePdfUrl && (
         <div className="fixed inset-0 z-[220] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-5xl h-[90vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col">
-            <div className="px-5 py-3.5 bg-[#10162F] text-white flex items-center justify-between shrink-0">
+          <div
+            ref={pdfModalRef}
+            className={`bg-white overflow-hidden shadow-2xl flex flex-col ${
+              isPdfFullscreen ? "w-screen h-screen rounded-none" : "w-full max-w-5xl h-[90vh] rounded-3xl"
+            }`}
+          >
+            <div className="px-5 py-3.5 bg-[#10162F] text-white flex items-center justify-between shrink-0 gap-3">
               <div className="flex items-center gap-2.5 truncate">
                 <FileText className="w-4 h-4 text-pink-400 shrink-0" />
                 <span className="font-extrabold text-sm truncate">
-                  {selectedCourseObj?.title || "Course"} — Original Counselling PDF
+                  {isFeesDeck
+                    ? "All Courses Fees & Payment Structure — Original PDF"
+                    : `${selectedCourseObj?.title || "Course"} — Original Counselling PDF`}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPdfModal(false)}
-                className="p-1.5 rounded-xl bg-white/10 hover:bg-rose-600 text-white cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={togglePdfFullscreen}
+                  title={isPdfFullscreen ? "Exit Fullscreen" : "Present Fullscreen"}
+                  className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-[#E01E6A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isPdfFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  {isPdfFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (document.fullscreenElement) await document.exitFullscreen?.();
+                    setShowPdfModal(false);
+                  }}
+                  className="p-1.5 rounded-xl bg-white/10 hover:bg-rose-600 text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <iframe
               src={`${activePdfUrl}#toolbar=1&navpanes=1`}
-              title={`${selectedCourseObj?.title || "Course"} Presentation PDF`}
+              title={isFeesDeck ? "All Courses Fees PDF" : `${selectedCourseObj?.title || "Course"} Presentation PDF`}
               className="flex-1 w-full bg-slate-100"
             />
           </div>
