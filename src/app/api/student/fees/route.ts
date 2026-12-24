@@ -60,6 +60,12 @@ export async function GET() {
           ? course.physicalInstallments
           : course.onlineInstallments;
 
+      const baseDate = new Date();
+      const addMonths = (d: Date, months: number) => {
+        const next = new Date(d);
+        next.setMonth(next.getMonth() + months);
+        return next;
+      };
       const instList =
         Array.isArray(modeInst) && modeInst.length > 0
           ? (modeInst as any[])
@@ -67,10 +73,11 @@ export async function GET() {
               .map((i: any, idx: number) => ({
                 title: String(i.title || `Installment ${idx + 1}`),
                 amount: Number(i.amount) || 0,
+                dueDate: addMonths(baseDate, idx),
                 status: "PENDING" as const,
               }))
           : modeFee > 0
-          ? [{ title: "Full Fee Payment", amount: modeFee, status: "PENDING" as const }]
+          ? [{ title: "Full Fee Payment", amount: modeFee, dueDate: baseDate, status: "PENDING" as const }]
           : [];
 
       if (modeFee > 0 || instList.length > 0) {
@@ -91,6 +98,24 @@ export async function GET() {
     }
 
     const allPlans = [...newlyCreatedPlans, ...existingPlans];
+
+    // Backfill dueDate for any older installments created before monthly due dates were added
+    for (const plan of allPlans) {
+      const base = plan.createdAt ? new Date(plan.createdAt) : new Date();
+      for (let idx = 0; idx < (plan.installments || []).length; idx++) {
+        const inst = plan.installments[idx];
+        if (!inst.dueDate) {
+          const d = new Date(base);
+          d.setMonth(d.getMonth() + idx);
+          inst.dueDate = d;
+          await prisma.feeInstallment.update({
+            where: { id: inst.id },
+            data: { dueDate: d },
+          });
+        }
+      }
+    }
+
     const enriched = allPlans.map((p) => ({
       ...p,
       courseTitle: courseById.get(p.courseId)?.title || "Course",

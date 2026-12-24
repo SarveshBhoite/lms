@@ -271,6 +271,7 @@ export default function StudentFeesClient() {
                 <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="py-3 px-4">Installment</th>
+                    <th className="py-3 px-4">Due Date</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">UTR / Reference</th>
@@ -287,6 +288,15 @@ export default function StudentFeesClient() {
                             <strong>Note:</strong> {inst.adminRemarks}
                           </div>
                         )}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-semibold">
+                        {inst.dueDate
+                          ? new Date(inst.dueDate).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "—"}
                       </td>
                       <td className="py-3 px-4 font-black text-slate-900 whitespace-nowrap">
                         ₹{inst.amount.toLocaleString()}

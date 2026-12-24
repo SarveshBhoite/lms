@@ -39,6 +39,7 @@ export default function AdminFeesClient() {
   const [previewProof, setPreviewProof] = useState<{ url: string; title: string } | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string } | null>(null);
   const [rejectNote, setRejectNote] = useState("");
+  const [monthFilter, setMonthFilter] = useState<string>("ALL");
   const [uploadingQr, setUploadingQr] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -185,12 +186,49 @@ export default function AdminFeesClient() {
     }
   };
 
-  const totalAssigned = feePlans.reduce((sum, p) => sum + (p.totalAmount || 0), 0);
+  const getMonthKey = (dateStr?: string | null) => {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return null;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  };
+
+  const formatMonthLabel = (key: string) => {
+    const [y, m] = key.split("-");
+    const d = new Date(Number(y), Number(m) - 1, 1);
+    return d.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  };
+
+  const formatDueDate = (dateStr?: string | null) => {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return null;
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  };
+
   const allInstallments = feePlans.flatMap((p) => p.installments || []);
-  const totalCollected = allInstallments
+  const monthOptions = Array.from(
+    new Set(
+      allInstallments
+        .map((i: any) => getMonthKey(i.dueDate))
+        .filter((k): k is string => Boolean(k))
+    )
+  ).sort();
+
+  const filteredInstallments =
+    monthFilter === "ALL"
+      ? allInstallments
+      : allInstallments.filter((i: any) => getMonthKey(i.dueDate) === monthFilter);
+
+  const totalAssigned =
+    monthFilter === "ALL"
+      ? feePlans.reduce((sum, p) => sum + (p.totalAmount || 0), 0)
+      : filteredInstallments.reduce((sum: number, i: any) => sum + (i.amount || 0), 0);
+
+  const totalCollected = filteredInstallments
     .filter((i: any) => i.status === "APPROVED")
     .reduce((sum: number, i: any) => sum + (i.amount || 0), 0);
-  const pendingApprovalCount = allInstallments.filter((i: any) => i.status === "UNDER_REVIEW").length;
+  const pendingApprovalCount = filteredInstallments.filter((i: any) => i.status === "UNDER_REVIEW").length;
 
   return (
     <div className="p-6 sm:p-10 max-w-7xl mx-auto space-y-6">
@@ -255,30 +293,50 @@ export default function AdminFeesClient() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setActiveTab("plans")}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition cursor-pointer ${
-            activeTab === "plans"
-              ? "border-[#7C248C] text-[#7C248C]"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
-        >
-          Student Fee Plans &amp; Approvals
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("settings")}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-            activeTab === "settings"
-              ? "border-[#7C248C] text-[#7C248C]"
-              : "border-transparent text-slate-500 hover:text-slate-900"
-          }`}
-        >
-          <QrCode className="w-3.5 h-3.5" /> UPI QR &amp; Bank Details
-        </button>
+      {/* Tabs + Month Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("plans")}
+            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeTab === "plans"
+                ? "border-[#7C248C] text-[#7C248C]"
+                : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
+          >
+            Student Fee Plans &amp; Approvals
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("settings")}
+            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
+              activeTab === "settings"
+                ? "border-[#7C248C] text-[#7C248C]"
+                : "border-transparent text-slate-500 hover:text-slate-900"
+            }`}
+          >
+            <QrCode className="w-3.5 h-3.5" /> UPI QR &amp; Bank Details
+          </button>
+        </div>
+
+        {activeTab === "plans" && (
+          <div className="pb-2 flex items-center gap-2">
+            <span className="text-[11px] font-bold text-slate-500">Month:</span>
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:border-[#7C248C]"
+            >
+              <option value="ALL">All Months</option>
+              {monthOptions.map((key) => (
+                <option key={key} value={key}>
+                  {formatMonthLabel(key)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -316,7 +374,9 @@ export default function AdminFeesClient() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {(plan.installments || []).map((inst: any) => (
+                    {(plan.installments || [])
+                      .filter((inst: any) => monthFilter === "ALL" || getMonthKey(inst.dueDate) === monthFilter)
+                      .map((inst: any) => (
                       <div key={inst.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-900">{inst.title}</span>
@@ -335,6 +395,11 @@ export default function AdminFeesClient() {
                           </span>
                         </div>
                         <div className="text-sm font-black text-slate-900">₹{inst.amount.toLocaleString()}</div>
+                        {formatDueDate(inst.dueDate) && (
+                          <div className="text-[10px] font-semibold text-slate-500">
+                            Due: {formatDueDate(inst.dueDate)}
+                          </div>
+                        )}
                         {inst.utrNumber && (
                           <div className="text-[10px] font-mono text-slate-600">UTR: {inst.utrNumber}</div>
                         )}

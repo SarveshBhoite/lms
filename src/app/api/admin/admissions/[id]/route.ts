@@ -182,6 +182,12 @@ export async function PATCH(
             : (course as any).onlineInstallments;
 
         if (!existingPlan && (modeFee > 0 || (Array.isArray(modeInst) && modeInst.length > 0))) {
+          const approvalDate = new Date();
+          const addMonths = (d: Date, months: number) => {
+            const next = new Date(d);
+            next.setMonth(next.getMonth() + months);
+            return next;
+          };
           const instList =
             Array.isArray(modeInst) && modeInst.length > 0
               ? (modeInst as any[])
@@ -189,13 +195,14 @@ export async function PATCH(
                   .map((i: any, idx: number) => ({
                     title: String(i.title || `Installment ${idx + 1}`),
                     amount: Number(i.amount) || 0,
+                    dueDate: addMonths(approvalDate, idx),
                     status: idx === 0 ? ("APPROVED" as const) : ("PENDING" as const),
                     ...(idx === 0
                       ? {
                           proofUrl: app.paymentProofUrl,
                           utrNumber: app.utrNumber || null,
                           submittedAt: app.createdAt,
-                          reviewedAt: new Date(),
+                          reviewedAt: approvalDate,
                           adminRemarks: "Approved during admission onboarding",
                         }
                       : {}),
@@ -204,11 +211,12 @@ export async function PATCH(
                   {
                     title: "Full Fee Payment",
                     amount: modeFee,
+                    dueDate: approvalDate,
                     status: "APPROVED" as const,
                     proofUrl: app.paymentProofUrl,
                     utrNumber: app.utrNumber || null,
                     submittedAt: app.createdAt,
-                    reviewedAt: new Date(),
+                    reviewedAt: approvalDate,
                     adminRemarks: "Approved during admission onboarding",
                   },
                 ];
