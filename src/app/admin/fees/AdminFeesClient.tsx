@@ -209,11 +209,16 @@ export default function AdminFeesClient() {
     return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   };
 
+  const getEffectiveDate = (inst: any) =>
+    inst?.status === "APPROVED"
+      ? inst.reviewedAt || inst.submittedAt || inst.dueDate
+      : inst?.dueDate;
+
   const allInstallments = feePlans.flatMap((p) => p.installments || []);
   const monthOptions = Array.from(
     new Set(
       allInstallments
-        .map((i: any) => getMonthKey(i.dueDate))
+        .map((i: any) => getMonthKey(getEffectiveDate(i)))
         .filter((k): k is string => Boolean(k))
     )
   ).sort();
@@ -221,7 +226,7 @@ export default function AdminFeesClient() {
   const filteredInstallments =
     monthFilter === "ALL"
       ? allInstallments
-      : allInstallments.filter((i: any) => getMonthKey(i.dueDate) === monthFilter);
+      : allInstallments.filter((i: any) => getMonthKey(getEffectiveDate(i)) === monthFilter);
 
   const totalAssigned =
     monthFilter === "ALL"
@@ -394,7 +399,7 @@ export default function AdminFeesClient() {
               }
               if (monthFilter !== "ALL") {
                 const hasMonthInst = (plan.installments || []).some(
-                  (i: any) => getMonthKey(i.dueDate) === monthFilter
+                  (i: any) => getMonthKey(getEffectiveDate(i)) === monthFilter
                 );
                 if (!hasMonthInst) return false;
               }
@@ -428,7 +433,7 @@ export default function AdminFeesClient() {
                       {visiblePlans.map((plan) => {
                         const isExpanded = expandedPlanId === plan.id;
                         const planInstallments = (plan.installments || []).filter(
-                          (i: any) => monthFilter === "ALL" || getMonthKey(i.dueDate) === monthFilter
+                          (i: any) => monthFilter === "ALL" || getMonthKey(getEffectiveDate(i)) === monthFilter
                         );
                         const paid = (plan.installments || [])
                           .filter((i: any) => i.status === "APPROVED")
@@ -495,7 +500,7 @@ export default function AdminFeesClient() {
                                       <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                                         <tr>
                                           <th className="py-2.5 px-4">Installment</th>
-                                          <th className="py-2.5 px-4">Due Date</th>
+                                          <th className="py-2.5 px-4">Due / Paid Date</th>
                                           <th className="py-2.5 px-4">Amount</th>
                                           <th className="py-2.5 px-4">Status</th>
                                           <th className="py-2.5 px-4">UTR</th>
@@ -508,8 +513,16 @@ export default function AdminFeesClient() {
                                             <td className="py-2.5 px-4 font-bold text-slate-900">
                                               {inst.title}
                                             </td>
-                                            <td className="py-2.5 px-4 text-slate-600 font-semibold whitespace-nowrap">
-                                              {formatDueDate(inst.dueDate) || "—"}
+                                            <td className="py-2.5 px-4 font-semibold whitespace-nowrap">
+                                              {inst.status === "APPROVED" ? (
+                                                <span className="text-emerald-700">
+                                                  Paid: {formatDueDate(getEffectiveDate(inst)) || "—"}
+                                                </span>
+                                              ) : (
+                                                <span className="text-slate-600">
+                                                  {formatDueDate(inst.dueDate) || "—"}
+                                                </span>
+                                              )}
                                             </td>
                                             <td className="py-2.5 px-4 font-black text-slate-900 whitespace-nowrap">
                                               ₹{inst.amount.toLocaleString()}
