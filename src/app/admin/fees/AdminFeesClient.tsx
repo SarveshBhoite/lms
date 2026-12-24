@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   IndianRupee,
   QrCode,
@@ -40,6 +40,9 @@ export default function AdminFeesClient() {
   const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string } | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [monthFilter, setMonthFilter] = useState<string>("ALL");
+  const [courseFilter, setCourseFilter] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
   const [uploadingQr, setUploadingQr] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -345,106 +348,249 @@ export default function AdminFeesClient() {
         </div>
       ) : activeTab === "plans" ? (
         <div className="space-y-4">
-          {feePlans.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-slate-400 text-xs">
-              No student fee plans assigned yet. Click <strong>Assign Fee Plan</strong> to create one.
-            </div>
-          ) : (
-            feePlans.map((plan) => {
-              const paid = (plan.installments || [])
-                .filter((i: any) => i.status === "APPROVED")
-                .reduce((s: number, i: any) => s + (i.amount || 0), 0);
-              return (
-                <div key={plan.id} className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                    <div>
-                      <div className="font-extrabold text-slate-900 text-sm">{plan.student?.name}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {plan.student?.email} • Course: <strong>{plan.course?.title}</strong>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xs font-bold text-slate-900">
-                        ₹{paid.toLocaleString()} / ₹{plan.totalAmount.toLocaleString()} Paid
-                      </div>
-                      <div className="text-[10px] font-bold text-rose-600">
-                        Pending: ₹{Math.max(0, plan.totalAmount - paid).toLocaleString()}
-                      </div>
-                    </div>
-                  </div>
+          {/* Search & Course Filters */}
+          <div className="flex flex-wrap items-center gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+            <input
+              type="text"
+              placeholder="Search student by name or email..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:border-[#7C248C]"
+            />
+            <select
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#7C248C]"
+            >
+              <option value="ALL">All Courses</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#7C248C]"
+            >
+              <option value="ALL">All Months</option>
+              {monthOptions.map((key) => (
+                <option key={key} value={key}>
+                  {formatMonthLabel(key)}
+                </option>
+              ))}
+            </select>
+          </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {(plan.installments || [])
-                      .filter((inst: any) => monthFilter === "ALL" || getMonthKey(inst.dueDate) === monthFilter)
-                      .map((inst: any) => (
-                      <div key={inst.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-900">{inst.title}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              inst.status === "APPROVED"
-                                ? "bg-emerald-100 text-emerald-700"
-                                : inst.status === "UNDER_REVIEW"
-                                ? "bg-amber-100 text-amber-800"
-                                : inst.status === "REJECTED"
-                                ? "bg-rose-100 text-rose-700"
-                                : "bg-slate-200 text-slate-700"
-                            }`}
-                          >
-                            {inst.status.replace("_", " ")}
-                          </span>
-                        </div>
-                        <div className="text-sm font-black text-slate-900">₹{inst.amount.toLocaleString()}</div>
-                        {formatDueDate(inst.dueDate) && (
-                          <div className="text-[10px] font-semibold text-slate-500">
-                            Due: {formatDueDate(inst.dueDate)}
-                          </div>
-                        )}
-                        {inst.utrNumber && (
-                          <div className="text-[10px] font-mono text-slate-600">UTR: {inst.utrNumber}</div>
-                        )}
-                        {inst.proofUrl && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewProof({
-                                url: inst.proofUrl,
-                                title: `${plan.studentName} — ${inst.title} Proof`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7C248C] hover:underline cursor-pointer"
-                          >
-                            <Eye className="w-3 h-3" /> View Payment Proof
-                          </button>
-                        )}
-                        {inst.status === "UNDER_REVIEW" && (
-                          <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
-                            <button
-                              type="button"
-                              onClick={() => handleReviewInstallment(inst.id, "APPROVED")}
-                              className="flex-1 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3 h-3" /> Approve
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectNote("");
-                                setRejectTarget({ id: inst.id, title: `${plan.studentName} — ${inst.title}` });
-                              }}
-                              className="flex-1 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
-                            >
-                              <XCircle className="w-3 h-3" /> Reject
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+          {(() => {
+            const q = searchQuery.trim().toLowerCase();
+            const visiblePlans = feePlans.filter((plan) => {
+              if (courseFilter !== "ALL" && plan.courseId !== courseFilter) return false;
+              if (q) {
+                const nameMatch = (plan.student?.name || "").toLowerCase().includes(q);
+                const emailMatch = (plan.student?.email || "").toLowerCase().includes(q);
+                if (!nameMatch && !emailMatch) return false;
+              }
+              if (monthFilter !== "ALL") {
+                const hasMonthInst = (plan.installments || []).some(
+                  (i: any) => getMonthKey(i.dueDate) === monthFilter
+                );
+                if (!hasMonthInst) return false;
+              }
+              return true;
+            });
+
+            if (visiblePlans.length === 0) {
+              return (
+                <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-slate-400 text-xs">
+                  No matching student fee plans found.
                 </div>
               );
-            })
-          )}
+            }
+
+            return (
+              <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="py-3.5 px-4">Student</th>
+                        <th className="py-3.5 px-4">Course</th>
+                        <th className="py-3.5 px-4">Total Fee</th>
+                        <th className="py-3.5 px-4">Paid</th>
+                        <th className="py-3.5 px-4">Pending</th>
+                        <th className="py-3.5 px-4">Review Status</th>
+                        <th className="py-3.5 px-4 text-right">Installments</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {visiblePlans.map((plan) => {
+                        const isExpanded = expandedPlanId === plan.id;
+                        const planInstallments = (plan.installments || []).filter(
+                          (i: any) => monthFilter === "ALL" || getMonthKey(i.dueDate) === monthFilter
+                        );
+                        const paid = (plan.installments || [])
+                          .filter((i: any) => i.status === "APPROVED")
+                          .reduce((s: number, i: any) => s + (i.amount || 0), 0);
+                        const reviewCount = (plan.installments || []).filter(
+                          (i: any) => i.status === "UNDER_REVIEW"
+                        ).length;
+                        const pending = Math.max(0, plan.totalAmount - paid);
+
+                        return (
+                          <React.Fragment key={plan.id}>
+                            <tr
+                              onClick={() => setExpandedPlanId(isExpanded ? null : plan.id)}
+                              className={`cursor-pointer transition ${
+                                isExpanded ? "bg-purple-50/50" : "hover:bg-slate-50/80"
+                              }`}
+                            >
+                              <td className="py-3.5 px-4">
+                                <div className="font-extrabold text-slate-900">{plan.student?.name}</div>
+                                <div className="text-[11px] text-slate-500">{plan.student?.email}</div>
+                              </td>
+                              <td className="py-3.5 px-4 font-semibold text-slate-800">
+                                {plan.course?.title}
+                              </td>
+                              <td className="py-3.5 px-4 font-black text-slate-900 whitespace-nowrap">
+                                ₹{plan.totalAmount.toLocaleString()}
+                              </td>
+                              <td className="py-3.5 px-4 font-bold text-emerald-700 whitespace-nowrap">
+                                ₹{paid.toLocaleString()}
+                              </td>
+                              <td className="py-3.5 px-4 font-bold text-rose-600 whitespace-nowrap">
+                                ₹{pending.toLocaleString()}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                {reviewCount > 0 ? (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                    {reviewCount} to review
+                                  </span>
+                                ) : pending === 0 ? (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                                    Fully Paid
+                                  </span>
+                                ) : (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                                    Active
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-[#7C248C] hover:text-white text-slate-700 text-[11px] font-bold transition cursor-pointer"
+                                >
+                                  {isExpanded ? "Hide" : `View (${planInstallments.length})`}
+                                </button>
+                              </td>
+                            </tr>
+
+                            {isExpanded && (
+                              <tr className="bg-slate-50/70">
+                                <td colSpan={7} className="p-4">
+                                  <div className="rounded-2xl border border-slate-200 bg-white overflow-x-auto">
+                                    <table className="w-full text-left text-xs">
+                                      <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                        <tr>
+                                          <th className="py-2.5 px-4">Installment</th>
+                                          <th className="py-2.5 px-4">Due Date</th>
+                                          <th className="py-2.5 px-4">Amount</th>
+                                          <th className="py-2.5 px-4">Status</th>
+                                          <th className="py-2.5 px-4">UTR</th>
+                                          <th className="py-2.5 px-4 text-right">Proof &amp; Actions</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100">
+                                        {planInstallments.map((inst: any) => (
+                                          <tr key={inst.id} className="hover:bg-purple-50/20">
+                                            <td className="py-2.5 px-4 font-bold text-slate-900">
+                                              {inst.title}
+                                            </td>
+                                            <td className="py-2.5 px-4 text-slate-600 font-semibold whitespace-nowrap">
+                                              {formatDueDate(inst.dueDate) || "—"}
+                                            </td>
+                                            <td className="py-2.5 px-4 font-black text-slate-900 whitespace-nowrap">
+                                              ₹{inst.amount.toLocaleString()}
+                                            </td>
+                                            <td className="py-2.5 px-4 whitespace-nowrap">
+                                              <span
+                                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                                  inst.status === "APPROVED"
+                                                    ? "bg-emerald-100 text-emerald-700"
+                                                    : inst.status === "UNDER_REVIEW"
+                                                    ? "bg-amber-100 text-amber-800"
+                                                    : inst.status === "REJECTED"
+                                                    ? "bg-rose-100 text-rose-700"
+                                                    : "bg-slate-200 text-slate-700"
+                                                }`}
+                                              >
+                                                {inst.status.replace("_", " ")}
+                                              </span>
+                                            </td>
+                                            <td className="py-2.5 px-4 font-mono text-[11px] text-slate-600">
+                                              {inst.utrNumber || "—"}
+                                            </td>
+                                            <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                                              <div className="inline-flex items-center justify-end gap-2">
+                                                {inst.proofUrl && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setPreviewProof({
+                                                        url: inst.proofUrl,
+                                                        title: `${plan.student?.name || "Student"} — ${inst.title} Proof`,
+                                                      })
+                                                    }
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-50 text-[#7C248C] text-[11px] font-bold cursor-pointer"
+                                                  >
+                                                    <Eye className="w-3 h-3" /> Proof
+                                                  </button>
+                                                )}
+                                                {inst.status === "UNDER_REVIEW" && (
+                                                  <>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleReviewInstallment(inst.id, "APPROVED")}
+                                                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                                    >
+                                                      <CheckCircle2 className="w-3 h-3" /> Approve
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        setRejectNote("");
+                                                        setRejectTarget({
+                                                          id: inst.id,
+                                                          title: `${plan.student?.name || "Student"} — ${inst.title}`,
+                                                        });
+                                                      }}
+                                                      className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                                    >
+                                                      <XCircle className="w-3 h-3" /> Reject
+                                                    </button>
+                                                  </>
+                                                )}
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       ) : (
         <form onSubmit={handleSaveSettings} className="bg-white rounded-3xl border border-slate-200 p-6 max-w-2xl space-y-4 text-xs shadow-xs">

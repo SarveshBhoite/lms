@@ -104,21 +104,33 @@ export async function GET() {
 
     const allPlans = [...newlyCreatedPlans, ...existingPlans];
 
-    // Backfill dueDate for any older installments created before monthly due dates were added
+    // Sort installments numerically by title (Installment 1, 2, 3...) & fix any out-of-order dueDates
+    const getInstNum = (t: string) => {
+      const m = t.match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : 999;
+    };
     for (const plan of allPlans) {
+      const sorted = [...(plan.installments || [])].sort(
+        (a: any, b: any) =>
+          getInstNum(a.title || "") - getInstNum(b.title || "") ||
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
       const base = plan.createdAt ? new Date(plan.createdAt) : new Date();
-      for (let idx = 0; idx < (plan.installments || []).length; idx++) {
-        const inst = plan.installments[idx];
-        if (!inst.dueDate) {
-          const d = new Date(base);
-          d.setMonth(d.getMonth() + idx);
-          inst.dueDate = d;
+      for (let idx = 0; idx < sorted.length; idx++) {
+        const inst = sorted[idx];
+        const expected = new Date(base);
+        expected.setMonth(expected.getMonth() + idx);
+        const expectedDay = expected.toISOString().slice(0, 10);
+        const currentDay = inst.dueDate ? new Date(inst.dueDate).toISOString().slice(0, 10) : "";
+        if (!inst.dueDate || (idx > 0 && sorted[idx - 1].dueDate && new Date(inst.dueDate) < new Date(sorted[idx - 1].dueDate)) || (sorted.length > 1 && currentDay !== expectedDay && !inst.reviewedAt && idx === 0 && new Date(inst.dueDate) > expected)) {
+          inst.dueDate = expected;
           await prisma.feeInstallment.update({
             where: { id: inst.id },
-            data: { dueDate: d },
+            data: { dueDate: expected },
           });
         }
       }
+      plan.installments = sorted;
     }
 
     const enrichedPlans = allPlans.map((p) => ({
