@@ -875,3 +875,17 @@ model TrainerNote {
   @@index([trainerId])
 }
 
+
+model PlacementRecord {
+  id            String   @id @default(cuid())
+  studentName   String
+  company       String
+  role          String?
+  ctc           String
+  imageUrl      String?
+  message       String?
+  notifiedCount Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}
