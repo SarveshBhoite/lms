@@ -1183,7 +1183,7 @@ export default function CoursesClient({
                                   ...formData,
                                   [m.instField]: [
                                     ...instList,
-                                    { title: `Installment ${instList.length + 1}`, amount: 0 },
+                                    { title: `${(() => { const n = instList.length + 1; const s = ["th","st","nd","rd"]; const v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); })()} Installment`, amount: 0 },
                                   ],
                                 })
                               }

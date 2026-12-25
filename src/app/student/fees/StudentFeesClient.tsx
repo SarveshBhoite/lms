@@ -351,11 +351,18 @@ export default function StudentFeesClient() {
                             <button
                               type="button"
                               onClick={() => {
-                                const paidSoFar = (plan.installments || [])
+                                const approvedList = (plan.installments || [])
                                   .filter((i: any) => i.status === "APPROVED")
-                                  .reduce((s: number, i: any) => s + (i.amount || 0), 0);
+                                  .map((i: any) => ({
+                                    title: i.title,
+                                    amount: i.amount,
+                                    paidDate: i.reviewedAt || i.submittedAt || i.dueDate,
+                                  }));
+                                const paidSoFar = approvedList.reduce((s: number, i: any) => s + (i.amount || 0), 0);
                                 setInvoiceData({
-                                  invoiceNumber: `JVM-INV-${String(inst.id).slice(-6).toUpperCase()}`,
+                                  invoiceNumber: inst.invoiceNumber
+                                    ? `JVM-INV-${String(inst.invoiceNumber).padStart(4, "0")}`
+                                    : `JVM-INV-${String(inst.id).slice(-6).toUpperCase()}`,
                                   studentName: studentInfo?.name || "Student",
                                   studentEmail: studentInfo?.email || "",
                                   courseTitle: plan.courseTitle,
@@ -367,6 +374,7 @@ export default function StudentFeesClient() {
                                   remainingBalance: Math.max(0, plan.totalAmount - paidSoFar),
                                   paidDate: inst.reviewedAt || inst.submittedAt || inst.dueDate,
                                   utrNumber: inst.utrNumber,
+                                  allPaidRows: approvedList,
                                 });
                               }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-[11px] transition cursor-pointer"
@@ -685,14 +693,14 @@ export default function StudentFeesClient() {
                       <div style="display:flex;justify-content:space-between;gap:24px;margin:24px 0;font-size:12px;">
                         <div style="flex:1;">
                           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin-bottom:8px;">Received From</div>
-                          <div><strong>${invoiceData.studentName || "Student"}</strong></div>
-                          ${invoiceData.studentEmail ? `<div>${invoiceData.studentEmail}</div>` : ""}
+                          <div>Name: <strong>${invoiceData.studentName || "Student"}</strong></div>
+                          ${invoiceData.studentEmail ? `<div>Email: ${invoiceData.studentEmail}</div>` : ""}
                           <div style="margin-top:4px;">Course: <strong>${invoiceData.courseTitle}</strong></div>
                           <div>Mode: <strong>${invoiceData.mode || "ONLINE"}</strong></div>
                         </div>
                         <div style="flex:1;text-align:right;">
                           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin-bottom:8px;">Payment Reference</div>
-                          <div>Date Paid: ${paidDateStr}</div>
+                          <div>Paid On: ${paidDateStr}</div>
                           <div>Installment: ${invoiceData.installmentTitle}</div>
                           <div>${invoiceData.utrNumber ? `UTR / Ref No.: ${invoiceData.utrNumber}` : "Payment Mode: Manual / UPI Verification"}</div>
                         </div>
@@ -707,15 +715,31 @@ export default function StudentFeesClient() {
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;">
-                              <strong>${invoiceData.courseTitle}</strong><br/>
-                              <span style="color:#4b5563;font-size:11.5px;">${invoiceData.installmentTitle}</span>
-                            </td>
-                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;">${paidDateStr}</td>
-                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;">Verified</td>
-                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;text-align:right;"><strong>₹${Math.round(invoiceData.amountPaid).toLocaleString("en-IN")}</strong></td>
-                          </tr>
+                          ${(invoiceData.allPaidRows && invoiceData.allPaidRows.length > 0
+                            ? invoiceData.allPaidRows
+                            : [{ title: invoiceData.installmentTitle, amount: invoiceData.amountPaid, paidDate: invoiceData.paidDate }]
+                          )
+                            .map((row: any) => {
+                              const rDate = row.paidDate
+                                ? new Date(row.paidDate).toLocaleDateString("en-IN", {
+                                    day: "numeric",
+                                    month: "long",
+                                    year: "numeric",
+                                  })
+                                : "—";
+                              return `
+                                <tr>
+                                  <td style="padding:12px;border-bottom:1px solid #e5e7eb;">
+                                    <strong>${invoiceData.courseTitle}</strong><br/>
+                                    <span style="color:#4b5563;font-size:11.5px;">${row.title}</span>
+                                  </td>
+                                  <td style="padding:12px;border-bottom:1px solid #e5e7eb;">${rDate}</td>
+                                  <td style="padding:12px;border-bottom:1px solid #e5e7eb;">Verified</td>
+                                  <td style="padding:12px;border-bottom:1px solid #e5e7eb;text-align:right;"><strong>₹${Math.round(row.amount).toLocaleString("en-IN")}</strong></td>
+                                </tr>
+                              `;
+                            })
+                            .join("")}
                         </tbody>
                       </table>
                       <div style="display:flex;justify-content:flex-end;margin-top:20px;">
@@ -738,6 +762,16 @@ export default function StudentFeesClient() {
                           </tr>
                         </table>
                       </div>
+                      ${
+                        remaining === 0
+                          ? `<div style="margin-top:22px;padding:14px 16px;border:1px solid #d1d5db;background:#f9fafb;font-size:11px;color:#374151;line-height:1.55;">
+                              <strong style="color:#111827;display:block;margin-bottom:4px;">Placement Support Fees (Applicable to All Courses):</strong>
+                              At JVM Institute, placement support fees are payable after successful placement. Students can choose either of the following two payment options:<br/>
+                              <strong>• Option 1: Payment from First Salary</strong> — After getting placed, you need to pay an amount equivalent to your first month's salary (e.g., if your first month's salary is ₹90,000, you need to pay ₹90,000; if ₹80,000, you need to pay ₹80,000).<br/>
+                              <strong>• Option 2: One-Time Payment After Receiving the Offer Letter</strong> — Pay a fixed placement support fee of <strong>₹50,000</strong> on the first day after receiving your offer letter.
+                            </div>`
+                          : ""
+                      }
                       <div style="margin-top:36px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;">
                         <div style="max-width:360px;">
                           <strong>Note:</strong> This is a computer-generated payment receipt issued by JVM Institute Pvt. Ltd. Please retain this receipt for your records.

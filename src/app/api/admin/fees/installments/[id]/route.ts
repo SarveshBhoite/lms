@@ -21,12 +21,29 @@ export async function PATCH(
       );
     }
 
+    let assignedInvoiceNumber: number | undefined;
+    if (status === "APPROVED") {
+      const existing = await prisma.feeInstallment.findUnique({
+        where: { id },
+        select: { invoiceNumber: true },
+      });
+      if (!existing?.invoiceNumber) {
+        const maxAgg = await prisma.feeInstallment.aggregate({
+          _max: { invoiceNumber: true },
+        });
+        assignedInvoiceNumber = (maxAgg._max.invoiceNumber || 0) + 1;
+      } else {
+        assignedInvoiceNumber = existing.invoiceNumber;
+      }
+    }
+
     const updated = await prisma.feeInstallment.update({
       where: { id },
       data: {
         status,
         adminRemarks: adminRemarks || null,
         reviewedAt: new Date(),
+        ...(assignedInvoiceNumber !== undefined && { invoiceNumber: assignedInvoiceNumber }),
       },
       include: {
         feePlan: {
@@ -57,7 +74,9 @@ export async function PATCH(
             .reduce((s, i) => s + (i.amount || 0), 0);
           const totalFee = Number(updated.feePlan.totalAmount) || 0;
           const remainingBalance = Math.max(0, totalFee - totalPaidSoFar);
-          const invoiceNumber = `JVM-INV-${updated.id.slice(-6).toUpperCase()}`;
+          const invoiceNumber = updated.invoiceNumber
+            ? `JVM-INV-${String(updated.invoiceNumber).padStart(4, "0")}`
+            : `JVM-INV-${updated.id.slice(-6).toUpperCase()}`;
 
           const invoiceHtml = buildInvoiceEmailHtml({
             invoiceNumber,

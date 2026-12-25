@@ -775,6 +775,7 @@ model FeeInstallment {
   submittedAt  DateTime?
   reviewedAt   DateTime?
   adminRemarks String?
+  invoiceNumber Int?                @unique
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
 

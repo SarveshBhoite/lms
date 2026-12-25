@@ -53,8 +53,8 @@ export function buildInvoiceEmailHtml(p: InvoiceEmailParams): string {
         <tr>
           <td style="vertical-align: top; width: 50%;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; margin-bottom: 6px;">Received From</div>
-            <strong>${p.studentName}</strong><br/>
-            ${p.studentEmail}
+            Name: <strong>${p.studentName}</strong><br/>
+            Email: ${p.studentEmail}
           </td>
           <td style="vertical-align: top; width: 50%; text-align: right;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; margin-bottom: 6px;">Payment Reference</div>
@@ -104,6 +104,17 @@ export function buildInvoiceEmailHtml(p: InvoiceEmailParams): string {
           </td>
         </tr>
       </table>
+
+      ${
+        remaining === 0
+          ? `<div style="margin-top: 20px; padding: 14px 16px; border: 1px solid #d1d5db; background: #f9fafb; font-size: 11px; color: #374151; line-height: 1.55;">
+              <strong style="color: #111827; display: block; margin-bottom: 4px;">Placement Support Fees (Applicable to All Courses):</strong>
+              At JVM Institute, placement support fees are payable after successful placement. Students can choose either of the following two payment options:<br/>
+              <strong>• Option 1: Payment from First Salary</strong> — After getting placed, you need to pay an amount equivalent to your first month's salary (e.g., if your first month's salary is ₹90,000, you need to pay ₹90,000; if ₹80,000, you need to pay ₹80,000).<br/>
+              <strong>• Option 2: One-Time Payment After Receiving the Offer Letter</strong> — Pay a fixed placement support fee of <strong>₹50,000</strong> on the first day after receiving your offer letter.
+            </div>`
+          : ""
+      }
 
       <div style="margin-top: 26px; padding-top: 12px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #6b7280; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;">
         <div>

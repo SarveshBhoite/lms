@@ -815,7 +815,7 @@ export default function AdminFeesClient() {
                       ...prev,
                       installments: [
                         ...prev.installments,
-                        { title: `Installment ${prev.installments.length + 1}`, amount: "", dueDate: "" },
+                        { title: `${(() => { const n = prev.installments.length + 1; const s = ["th","st","nd","rd"]; const v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); })()} Installment`, amount: "", dueDate: "" },
                       ],
                     }))
                   }
