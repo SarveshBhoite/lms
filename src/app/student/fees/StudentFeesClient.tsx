@@ -13,16 +13,19 @@ import {
   Loader2,
   Copy,
   Eye,
+  Download,
 } from "lucide-react";
 
 export default function StudentFeesClient() {
   const [loading, setLoading] = useState(true);
   const [feePlans, setFeePlans] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
+  const [studentInfo, setStudentInfo] = useState<{ name: string; email: string } | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [payModalInst, setPayModalInst] = useState<any>(null);
   const [payProofFile, setPayProofFile] = useState<File | null>(null);
   const [previewProof, setPreviewProof] = useState<{ url: string; title: string } | null>(null);
+  const [invoiceData, setInvoiceData] = useState<any>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [utrInputs, setUtrInputs] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -40,6 +43,7 @@ export default function StudentFeesClient() {
       if (json.success && json.data) {
         setFeePlans(json.data.feePlans || []);
         setSettings(json.data.settings || null);
+        setStudentInfo(json.data.student || null);
       }
     } catch (err) {
       console.error("Failed to fetch student fees:", err);
@@ -343,6 +347,33 @@ export default function StudentFeesClient() {
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-2">
+                          {inst.status === "APPROVED" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const paidSoFar = (plan.installments || [])
+                                  .filter((i: any) => i.status === "APPROVED")
+                                  .reduce((s: number, i: any) => s + (i.amount || 0), 0);
+                                setInvoiceData({
+                                  invoiceNumber: `JVM-INV-${String(inst.id).slice(-6).toUpperCase()}`,
+                                  studentName: studentInfo?.name || "Student",
+                                  studentEmail: studentInfo?.email || "",
+                                  courseTitle: plan.courseTitle,
+                                  mode: plan.mode || "ONLINE",
+                                  installmentTitle: inst.title,
+                                  amountPaid: inst.amount,
+                                  totalFee: plan.totalAmount,
+                                  totalPaidSoFar: paidSoFar,
+                                  remainingBalance: Math.max(0, plan.totalAmount - paidSoFar),
+                                  paidDate: inst.reviewedAt || inst.submittedAt || inst.dueDate,
+                                  utrNumber: inst.utrNumber,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-[11px] transition cursor-pointer"
+                            >
+                              Invoice
+                            </button>
+                          )}
                           {inst.proofUrl && (
                             <button
                               type="button"
@@ -514,6 +545,263 @@ export default function StudentFeesClient() {
                   className="max-h-full max-w-full object-contain rounded-xl shadow-md"
                 />
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Official Printable Invoice Modal */}
+      {invoiceData && (
+        <div
+          className="fixed inset-0 z-[220] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setInvoiceData(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-white rounded-3xl overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#1E2B88] via-[#7C248C] to-[#E01E6A] p-6 text-white flex items-center justify-between gap-4">
+              <div>
+                <div className="bg-white rounded-xl px-2.5 py-1 inline-block mb-2">
+                  <img src="/jvm_logo-bg.png" alt="JVM Institute" className="h-7 w-auto object-contain" />
+                </div>
+                <div className="text-[11px] opacity-90">JVM Institute Pvt. Ltd. • Baner, Pune</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] uppercase tracking-widest opacity-80">Official Receipt</div>
+                <div className="text-sm font-black font-mono mt-0.5">{invoiceData.invoiceNumber}</div>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4 text-xs">
+              <div className="space-y-2 border-b border-slate-100 pb-4">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Course</span>
+                  <span className="font-bold text-slate-900">{invoiceData.courseTitle}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Installment</span>
+                  <span className="font-bold text-slate-900">{invoiceData.installmentTitle}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Payment Date</span>
+                  <span className="font-semibold text-slate-800">
+                    {invoiceData.paidDate
+                      ? new Date(invoiceData.paidDate).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : "—"}
+                  </span>
+                </div>
+                {invoiceData.utrNumber && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">UTR / Reference</span>
+                    <span className="font-mono font-semibold text-slate-800">{invoiceData.utrNumber}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                <span className="font-extrabold text-slate-900 text-sm">Amount Paid</span>
+                <span className="text-xl font-black text-emerald-700">
+                  ₹{Math.round(invoiceData.amountPaid).toLocaleString("en-IN")}
+                </span>
+              </div>
+
+              <div className="space-y-1.5 bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Total Course Fee</span>
+                  <span className="font-bold text-slate-900">
+                    ₹{Math.round(invoiceData.totalFee).toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Total Paid So Far</span>
+                  <span className="font-bold text-emerald-700">
+                    ₹{Math.round(invoiceData.totalPaidSoFar).toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between pt-2 border-t border-slate-200">
+                  <span className="font-extrabold text-slate-900">Remaining Fee Balance</span>
+                  <span
+                    className={`font-black text-sm ${
+                      invoiceData.remainingBalance === 0 ? "text-emerald-700" : "text-rose-600"
+                    }`}
+                  >
+                    {invoiceData.remainingBalance === 0
+                      ? "₹0 (Fully Paid)"
+                      : `₹${Math.round(invoiceData.remainingBalance).toLocaleString("en-IN")}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const paidDateStr = invoiceData.paidDate
+                      ? new Date(invoiceData.paidDate).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : "—";
+                    const remaining = Math.max(0, Number(invoiceData.remainingBalance) || 0);
+
+                    const container = document.createElement("div");
+                    container.style.position = "fixed";
+                    container.style.left = "-9999px";
+                    container.style.top = "0";
+                    container.style.width = "794px";
+                    container.style.background = "#ffffff";
+                    container.style.padding = "48px";
+                    container.style.fontFamily = "Arial, Helvetica, sans-serif";
+                    container.style.color = "#111827";
+                    container.style.overflow = "hidden";
+                    container.innerHTML = `
+                      <img src="${window.location.origin}/jvm_logo-bg.png" alt="" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);width:420px;opacity:0.055;pointer-events:none;z-index:0;" />
+                      <div style="position:relative;z-index:1;">
+                      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;border-bottom:2px solid #111827;">
+                        <div>
+                          <img src="${window.location.origin}/jvm_logo-bg.png" alt="JVM Institute Pvt. Ltd." style="height:42px;display:block;margin-bottom:4px;" />
+                          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#7C248C;margin-bottom:6px;">Learn . Build . Get Placed</div>
+                          <div style="font-size:11px;color:#4b5563;line-height:1.5;">
+                            <strong>JVM Institute Pvt. Ltd.</strong><br/>
+                            Baner, Pune, Maharashtra, India<br/>
+                            Phone: +91 84462 84162 | Email: infojvminstitute@gmail.com<br/>
+                            Website: www.jvminstitute.com
+                          </div>
+                        </div>
+                        <div style="text-align:right;">
+                          <div style="font-size:22px;font-weight:700;letter-spacing:0.08em;color:#111827;">PAYMENT RECEIPT</div>
+                          <div style="margin-top:8px;font-size:11.5px;color:#374151;line-height:1.6;">
+                            <strong>Receipt No.:</strong> ${invoiceData.invoiceNumber}<br/>
+                            <strong>Date:</strong> ${paidDateStr}<br/>
+                            <strong>Status:</strong> <strong style="color:#059669;">PAID</strong>
+                          </div>
+                        </div>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;gap:24px;margin:24px 0;font-size:12px;">
+                        <div style="flex:1;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin-bottom:8px;">Received From</div>
+                          <div><strong>${invoiceData.studentName || "Student"}</strong></div>
+                          ${invoiceData.studentEmail ? `<div>${invoiceData.studentEmail}</div>` : ""}
+                          <div style="margin-top:4px;">Course: <strong>${invoiceData.courseTitle}</strong></div>
+                          <div>Mode: <strong>${invoiceData.mode || "ONLINE"}</strong></div>
+                        </div>
+                        <div style="flex:1;text-align:right;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin-bottom:8px;">Payment Reference</div>
+                          <div>Date Paid: ${paidDateStr}</div>
+                          <div>Installment: ${invoiceData.installmentTitle}</div>
+                          <div>${invoiceData.utrNumber ? `UTR / Ref No.: ${invoiceData.utrNumber}` : "Payment Mode: Manual / UPI Verification"}</div>
+                        </div>
+                      </div>
+                      <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px;">
+                        <thead>
+                          <tr style="background:#f3f4f6;">
+                            <th style="padding:10px 12px;border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db;text-align:left;font-size:11px;text-transform:uppercase;">Description</th>
+                            <th style="padding:10px 12px;border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db;text-align:left;font-size:11px;text-transform:uppercase;">Payment Date</th>
+                            <th style="padding:10px 12px;border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db;text-align:left;font-size:11px;text-transform:uppercase;">Status</th>
+                            <th style="padding:10px 12px;border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db;text-align:right;font-size:11px;text-transform:uppercase;">Amount (INR)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;">
+                              <strong>${invoiceData.courseTitle}</strong><br/>
+                              <span style="color:#4b5563;font-size:11.5px;">${invoiceData.installmentTitle}</span>
+                            </td>
+                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;">${paidDateStr}</td>
+                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;">Verified</td>
+                            <td style="padding:12px;border-bottom:1px solid #e5e7eb;text-align:right;"><strong>₹${Math.round(invoiceData.amountPaid).toLocaleString("en-IN")}</strong></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+                        <table style="width:290px;border-collapse:collapse;font-size:12.5px;">
+                          <tr>
+                            <td style="padding:7px 4px;color:#4b5563;">Total Course Fee</td>
+                            <td style="padding:7px 4px;text-align:right;font-weight:600;">₹${Math.round(invoiceData.totalFee).toLocaleString("en-IN")}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:7px 4px;color:#4b5563;">Amount Paid (This Receipt)</td>
+                            <td style="padding:7px 4px;text-align:right;font-weight:600;">₹${Math.round(invoiceData.amountPaid).toLocaleString("en-IN")}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:7px 4px;border-top:1px solid #d1d5db;font-weight:700;">Total Paid to Date</td>
+                            <td style="padding:7px 4px;border-top:1px solid #d1d5db;text-align:right;font-weight:700;">₹${Math.round(invoiceData.totalPaidSoFar).toLocaleString("en-IN")}</td>
+                          </tr>
+                          <tr>
+                            <td style="padding:10px 4px;border-top:2px solid #111827;border-bottom:2px solid #111827;font-weight:700;font-size:13.5px;">Balance Due</td>
+                            <td style="padding:10px 4px;border-top:2px solid #111827;border-bottom:2px solid #111827;text-align:right;font-weight:700;font-size:13.5px;">${remaining === 0 ? "₹0 (Paid in Full)" : "₹" + Math.round(remaining).toLocaleString("en-IN")}</td>
+                          </tr>
+                        </table>
+                      </div>
+                      <div style="margin-top:36px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;">
+                        <div style="max-width:360px;">
+                          <strong>Note:</strong> This is a computer-generated payment receipt issued by JVM Institute Pvt. Ltd. Please retain this receipt for your records.
+                        </div>
+                        <div style="display:flex;align-items:center;gap:22px;justify-content:flex-end;">
+                          <div style="text-align:center;">
+                            <div style="font-size:11px;font-weight:700;color:#111827;margin-bottom:6px;">For JVM Institute Pvt. Ltd.</div>
+                            <svg width="136" height="50" viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto;">
+                              <path d="M46 42 C34 42, 34 10, 56 10 C68 10, 62 32, 48 44 C36 55, 28 58, 34 46 C40 34, 58 26, 62 36 C65 44, 72 34, 76 28 C80 22, 78 40, 86 34 C94 28, 98 22, 102 32 C106 40, 112 24, 118 28 C124 32, 128 20, 136 28 C142 34, 148 18, 156 20" stroke="#1E3A8A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M42 54 L148 28" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                            <div style="border-top:1.5px solid #1E3A8A;margin-top:2px;padding-top:4px;font-size:10.5px;color:#111827;font-weight:600;min-width:142px;">Authorised Signature</div>
+                          </div>
+                          <div style="position:relative;width:108px;height:108px;flex-shrink:0;transform:rotate(-5deg);">
+                            <svg width="108" height="108" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+                              <defs>
+                                <path id="stampTopArc" d="M 22,76 A 48,48 0 1,1 118,76" />
+                                <path id="stampBotArc" d="M 22,70 A 48,48 0 1,0 118,70" />
+                              </defs>
+                              <circle cx="70" cy="70" r="65" fill="none" stroke="#1E3A8A" stroke-width="3"/>
+                              <circle cx="70" cy="70" r="59" fill="none" stroke="#1E3A8A" stroke-width="1"/>
+                              <circle cx="70" cy="70" r="38" fill="none" stroke="#1E3A8A" stroke-width="1.2"/>
+                              <text font-family="Arial, Helvetica, sans-serif" font-size="8.0" font-weight="800" fill="#1E3A8A" letter-spacing="0.6">
+                                <textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">JVM INSTITUTE PVT. LTD.</textPath>
+                              </text>
+                              <text font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#1E3A8A" letter-spacing="2.2">
+                                <textPath href="#stampBotArc" startOffset="50%" text-anchor="middle">★  BANER, PUNE  ★</textPath>
+                              </text>
+                            </svg>
+                            <img src="${window.location.origin}/jvm_logo-bg.png" alt="JVM" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:auto;pointer-events:none;" />
+                          </div>
+                        </div>
+                      </div>
+                      </div>
+                    `;
+                    document.body.appendChild(container);
+                    try {
+                      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+                        import("html2canvas"),
+                        import("jspdf"),
+                      ]);
+                      const canvas = await html2canvas(container, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+                      const imgData = canvas.toDataURL("image/png");
+                      const pdf = new jsPDF("p", "mm", "a4");
+                      const pdfWidth = pdf.internal.pageSize.getWidth();
+                      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+                      pdf.save(`${invoiceData.invoiceNumber}.pdf`);
+                    } finally {
+                      document.body.removeChild(container);
+                    }
+                  }}
+                  className="px-4 py-2 rounded-xl jvm-gradient-bg text-white font-bold cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download Invoice
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvoiceData(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

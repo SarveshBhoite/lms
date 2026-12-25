@@ -23,6 +23,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import confetti from "canvas-confetti";
+import TrackedVideoPlayer from "@/components/TrackedVideoPlayer";
 
 interface LessonOption {
   id: string;
@@ -100,6 +101,7 @@ interface StudentLessonPlayerProps {
   completedLessonIds: string[];
   prevLesson: { id: string; title: string } | null;
   nextLesson: { id: string; title: string } | null;
+  enrollmentMode?: string;
   certificate?: {
     id: string;
     certificateNumber: string;
@@ -114,8 +116,12 @@ export default function StudentLessonPlayerClient({
   completedLessonIds: initialCompletedIds,
   prevLesson,
   nextLesson,
+  enrollmentMode = "ONLINE",
   certificate: initialCertificate,
 }: StudentLessonPlayerProps) {
+  const isRecordedMode = enrollmentMode === "RECORDED";
+  const [maxWatchedTime, setMaxWatchedTime] = useState(0);
+  const [videoFullyWatched, setVideoFullyWatched] = useState(!isRecordedMode);
   const router = useRouter();
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
   const [certificate, setCertificate] = useState<any | null>(initialCertificate || null);
@@ -440,29 +446,12 @@ export default function StudentLessonPlayerClient({
 
         {/* Video Player (If lesson is a video) */}
         {currentLesson.contentType === "VIDEO" && currentLesson.contentUrl && (
-          <div className="rounded-3xl overflow-hidden shadow-md border border-slate-200 bg-black">
-            {currentLesson.contentUrl.includes("youtube.com") || currentLesson.contentUrl.includes("youtu.be") ? (
-              <iframe
-                src={currentLesson.contentUrl.replace("watch?v=", "embed/")}
-                className="w-full aspect-video rounded-3xl"
-                allowFullScreen
-              />
-            ) : currentLesson.contentUrl.includes("drive.google.com") ? (
-              <iframe
-                src={currentLesson.contentUrl.replace("/view", "/preview")}
-                className="w-full aspect-video rounded-3xl"
-                allowFullScreen
-              />
-            ) : (
-              <video
-                src={currentLesson.contentUrl}
-                controls
-                controlsList="nodownload"
-                onContextMenu={(e) => e.preventDefault()}
-                className="w-full aspect-video rounded-3xl"
-              />
-            )}
-          </div>
+          <TrackedVideoPlayer
+            src={currentLesson.contentUrl}
+            isRecordedMode={isRecordedMode}
+            durationMinutes={currentLesson.durationMinutes}
+            onFullyWatched={() => setVideoFullyWatched(true)}
+          />
         )}
 
         {/* Rich Lesson Notes HTML Display */}

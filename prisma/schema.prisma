@@ -533,6 +533,8 @@ model Batch {
   startDate   DateTime
   endDate     DateTime
   status      BatchStatus    @default(UPCOMING)
+  mode        EnrollmentMode @default(ONLINE)
+  sourceCourseId String?     // For RECORDED batches linked to a previous course's recordings
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -579,6 +581,11 @@ model BatchTrainer {
 enum LiveClassSessionType {
   LECTURE
   MEETING
+  ORIENTATION
+  GD
+  COMMON_MOCK
+  PD
+  INDIVIDUAL_MOCK
 }
 
 model LiveClass {
@@ -586,6 +593,10 @@ model LiveClass {
   courseId          String?
   batchId           String               // Primary batch or default
   batchIds          String[]             @default([]) // Multi-batch access
+  extraStudentIds   String[]             @default([]) // Extra students granted access (override)
+  moduleId          String?
+  lessonId          String?
+  mergeLabels       Json?                // [{ batchId, batchName, label }] for merged mocks
   trainerId         String
   sessionType       LiveClassSessionType @default(LECTURE)
   title             String

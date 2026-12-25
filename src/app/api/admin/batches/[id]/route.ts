@@ -143,6 +143,8 @@ export async function PATCH(
     if (validated.startDate) updateData.startDate = new Date(validated.startDate);
     if (validated.endDate) updateData.endDate = new Date(validated.endDate);
     if (validated.status) updateData.status = validated.status;
+    if (validated.mode) updateData.mode = validated.mode;
+    if (validated.sourceCourseId !== undefined) updateData.sourceCourseId = validated.sourceCourseId || null;
 
     // Handle trainers sync if trainerIds is explicitly passed
     if (validated.trainerIds !== undefined) {

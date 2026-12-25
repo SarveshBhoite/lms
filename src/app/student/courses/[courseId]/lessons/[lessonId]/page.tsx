@@ -156,6 +156,7 @@ export default async function StudentLessonViewPage({
       completedLessonIds={completedLessonIds}
       prevLesson={prevLesson ? { id: prevLesson.id, title: prevLesson.title } : null}
       nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
+      enrollmentMode={enrollment?.mode || "ONLINE"}
       certificate={
         existingCertificate
           ? {

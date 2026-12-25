@@ -22,6 +22,7 @@ import {
   IndianRupee,
   Presentation,
   Trophy,
+  CalendarClock,
 } from "lucide-react";
 import PushNotificationManager from "@/components/PushNotificationManager";
 
@@ -82,6 +83,7 @@ export default function AdminDrawerLayout({
     { name: "Course Catalog", href: "/admin/courses", icon: BookOpen },
     { name: "Presentations", href: "/admin/presentations", icon: Presentation },
     { name: "Placements", href: "/admin/placements", icon: Trophy },
+    { name: "Mock Dashboard", href: "/admin/mock-dashboard", icon: CalendarClock },
     { name: "Content Library", href: "/admin/content", icon: FileBox },
     { name: "Recorded Lectures", href: "/admin/recorded-lectures", icon: Film },
     { name: "Fees & Payments", href: "/admin/fees", icon: IndianRupee },

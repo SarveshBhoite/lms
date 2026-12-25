@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BatchStatus, LiveClassStatus, AttendanceStatus } from "@prisma/client";
+import { BatchStatus, LiveClassStatus, AttendanceStatus, EnrollmentMode } from "@prisma/client";
 
 export const BatchCreateSchema = z.object({
   name: z.string().min(3, "Batch name must be at least 3 characters").max(100),
@@ -7,6 +7,8 @@ export const BatchCreateSchema = z.object({
   startDate: z.string().or(z.date()),
   endDate: z.string().or(z.date()),
   status: z.nativeEnum(BatchStatus).default(BatchStatus.UPCOMING),
+  mode: z.nativeEnum(EnrollmentMode).default(EnrollmentMode.ONLINE),
+  sourceCourseId: z.string().optional().or(z.literal("")).nullable(),
   trainerIds: z.array(z.string()).default([]),
   studentIds: z.array(z.string()).default([]),
 });

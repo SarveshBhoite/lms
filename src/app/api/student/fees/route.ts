@@ -9,7 +9,7 @@ export async function GET() {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const [existingPlans, enrollments, settings, courses] = await Promise.all([
+    const [existingPlans, enrollments, settings, courses, studentUser] = await Promise.all([
       prisma.studentFeePlan.findMany({
         where: { userId: session.userId },
         include: {
@@ -33,6 +33,10 @@ export async function GET() {
           recordedInstallments: true,
           physicalInstallments: true,
         },
+      }),
+      prisma.user.findUnique({
+        where: { id: session.userId },
+        select: { name: true, email: true },
       }),
     ]);
 
@@ -128,14 +132,16 @@ export async function GET() {
       plan.installments = sorted;
     }
 
+    const modeByCourse = new Map(enrollments.map((e) => [e.courseId, e.mode]));
     const enriched = allPlans.map((p) => ({
       ...p,
       courseTitle: courseById.get(p.courseId)?.title || "Course",
+      mode: modeByCourse.get(p.courseId) || "ONLINE",
     }));
 
     return NextResponse.json({
       success: true,
-      data: { feePlans: enriched, settings },
+      data: { feePlans: enriched, settings, student: studentUser },
     });
   } catch (error: any) {
     return NextResponse.json(

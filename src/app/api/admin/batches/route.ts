@@ -106,6 +106,8 @@ export async function POST(req: NextRequest) {
         startDate,
         endDate,
         status: validated.status,
+        mode: validated.mode,
+        sourceCourseId: validated.sourceCourseId || null,
         trainers: {
           create: validated.trainerIds.map((trainerId) => ({
             trainerId,
@@ -136,6 +138,7 @@ export async function POST(req: NextRequest) {
               userId,
               courseId: validated.courseId,
               batchId: newBatch.id,
+              mode: validated.mode,
               status: "ACTIVE",
             },
             update: {

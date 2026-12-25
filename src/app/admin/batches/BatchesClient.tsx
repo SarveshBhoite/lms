@@ -121,6 +121,8 @@ export default function BatchesClient({
     startDate: new Date().toISOString().split("T")[0],
     endDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
     status: "UPCOMING" as "UPCOMING" | "ONGOING" | "COMPLETED" | "CANCELLED",
+    mode: "ONLINE" as "ONLINE" | "RECORDED" | "PHYSICAL",
+    sourceCourseId: "",
     selectedTrainerIds: [] as string[],
     selectedStudentIds: [] as string[],
   });
@@ -175,6 +177,8 @@ export default function BatchesClient({
           startDate: formData.startDate,
           endDate: formData.endDate,
           status: formData.status,
+          mode: formData.mode,
+          sourceCourseId: formData.mode === "RECORDED" ? formData.sourceCourseId || null : null,
           trainerIds: formData.selectedTrainerIds,
           studentIds: formData.selectedStudentIds,
         }),
@@ -212,6 +216,8 @@ export default function BatchesClient({
           startDate: formData.startDate,
           endDate: formData.endDate,
           status: formData.status,
+          mode: formData.mode,
+          sourceCourseId: formData.mode === "RECORDED" ? formData.sourceCourseId || null : null,
           trainerIds: formData.selectedTrainerIds,
           studentIds: formData.selectedStudentIds,
         }),
@@ -827,6 +833,45 @@ export default function BatchesClient({
                     <option value="CANCELLED">Cancelled</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Batch Mode & Optional Source Course for RECORDED mode */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-700">Batch Learning Mode *</label>
+                  <select
+                    value={formData.mode}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        mode: e.target.value as "ONLINE" | "RECORDED" | "PHYSICAL",
+                      })
+                    }
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#7C248C]"
+                  >
+                    <option value="ONLINE">Live (Online Mode)</option>
+                    <option value="RECORDED">Recorded Mode (Previous Course Recordings)</option>
+                    <option value="PHYSICAL">Offline (Physical Mode)</option>
+                  </select>
+                </div>
+
+                {formData.mode === "RECORDED" && (
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-slate-700">Source Course (For Recordings)</label>
+                    <select
+                      value={formData.sourceCourseId}
+                      onChange={(e) => setFormData({ ...formData, sourceCourseId: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-xl bg-purple-50/50 border border-purple-200 text-slate-900 font-medium focus:outline-none focus:border-[#7C248C]"
+                    >
+                      <option value="">Use same course</option>
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               {/* Multi-Trainer Allocation Checkboxes */}

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { requireAdmin, handleApiError } from "@/lib/rbac";
 import prisma from "@/lib/prisma";
 import { sendBrevoEmail } from "@/lib/email";
+import { buildInvoiceEmailHtml } from "@/lib/invoiceHtml";
 import fs from "fs";
 import path from "path";
 
@@ -56,15 +57,52 @@ export async function PATCH(
         }
       }
 
+      // Compute 1st installment invoice breakdown from course mode fee & installments
+      const modeFee = course
+        ? app.mode === "RECORDED"
+          ? Number((course as any).recordedFee || 0)
+          : app.mode === "PHYSICAL"
+          ? Number((course as any).physicalFee || 0)
+          : Number((course as any).onlineFee || 0)
+        : 0;
+      const modeInst = course
+        ? app.mode === "RECORDED"
+          ? (course as any).recordedInstallments
+          : app.mode === "PHYSICAL"
+          ? (course as any).physicalInstallments
+          : (course as any).onlineInstallments
+        : null;
+      const firstInstObj = Array.isArray(modeInst) && modeInst.length > 0 ? modeInst[0] : null;
+      const firstAmount = firstInstObj ? Number(firstInstObj.amount) || modeFee : modeFee;
+      const invoiceNumber = `JVM-INV-${app.id.slice(-6).toUpperCase()}`;
+      const invoiceHtml =
+        modeFee > 0
+          ? buildInvoiceEmailHtml({
+              invoiceNumber,
+              studentName: app.fullName,
+              studentEmail: app.email,
+              courseTitle: course?.title || "Your Course",
+              mode: app.mode,
+              installmentTitle: firstInstObj?.title || "1st Installment (Admission Payment)",
+              amountPaid: firstAmount,
+              totalFee: modeFee,
+              totalPaidSoFar: firstAmount,
+              remainingBalance: Math.max(0, modeFee - firstAmount),
+              paidDate: new Date(),
+              utrNumber: app.utrNumber,
+            })
+          : "";
+
       await sendBrevoEmail({
         to: app.email,
         toName: app.fullName,
-        subject: "Application & Payment Approved — Please Submit Signed Terms & Conditions",
+        subject: "Application & Payment Approved — Invoice & Terms & Conditions PDF",
         htmlContent: `
-          <div style="font-family: system-ui, sans-serif; color: #1e293b; max-width: 600px;">
+          <div style="font-family: system-ui, sans-serif; color: #1e293b; max-width: 620px; margin: 0 auto;">
             <h2 style="color: #7c248c;">Congratulations, ${app.fullName}!</h2>
             <p>Your admission form and initial payment proof for <strong>${course?.title || "your course"} (${app.mode} mode)</strong> have been verified and approved.</p>
-            <p><strong>Next Step:</strong> Please download the attached <strong>Terms &amp; Conditions PDF</strong>, fill/sign it, and upload the completed PDF using your secure personal link below:</p>
+            ${invoiceHtml}
+            <p style="margin-top: 20px;"><strong>Next Step:</strong> Please download the attached <strong>Terms &amp; Conditions PDF</strong>, fill/sign it, and upload the completed PDF using your secure personal link below:</p>
             <p style="margin: 24px 0;">
               <a href="${termsUploadUrl}" style="background: #7c248c; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
                 Upload Signed Terms &amp; Conditions PDF

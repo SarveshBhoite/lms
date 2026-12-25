@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { computeBatchMilestones } from "@/lib/batchMilestones";
+import StudentMilestonePopup from "@/components/StudentMilestonePopup";
 import {
   BookOpen,
   Video,
@@ -180,8 +182,27 @@ export default async function StudentDashboardPage() {
     (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
   )[0];
 
+  const myBatchIds = Array.from(
+    new Set([
+      ...batchStudents.map((b) => b.batchId),
+      ...userEnrollments.map((e) => e.batchId).filter((id): id is string => Boolean(id)),
+    ])
+  );
+  const myBatches =
+    myBatchIds.length > 0
+      ? await prisma.batch.findMany({
+          where: { id: { in: myBatchIds } },
+          select: { id: true, name: true, courseId: true, startDate: true, endDate: true, mode: true },
+        })
+      : [];
+  const upcomingMilestoneAlerts = myBatches
+    .flatMap((b) => computeBatchMilestones(b))
+    .filter((m) => m.daysFromNow >= 0 && m.daysFromNow <= 7)
+    .sort((a, b) => a.daysFromNow - b.daysFromNow);
+
   return (
     <div className="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">
+      <StudentMilestonePopup alerts={upcomingMilestoneAlerts} />
       {/* Compact Studio Header Banner (~10% vh) */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-r from-white via-purple-50/40 to-indigo-50/30 px-6 py-4 sm:px-8 sm:py-5 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         {/* Subtle Decorative Ambient Glow */}
