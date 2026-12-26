@@ -195,9 +195,31 @@ export default async function StudentDashboardPage() {
           select: { id: true, name: true, courseId: true, startDate: true, endDate: true, mode: true },
         })
       : [];
+  const completedMilestoneSessions =
+    myBatchIds.length > 0
+      ? await prisma.liveClass.findMany({
+          where: {
+            status: "COMPLETED",
+            sessionType: { in: ["ORIENTATION", "GD", "COMMON_MOCK", "PD"] },
+            OR: [
+              { batchId: { in: myBatchIds } },
+              { batchIds: { hasSome: myBatchIds } },
+            ],
+          },
+          select: { batchId: true, batchIds: true, sessionType: true, scheduledDate: true },
+        })
+      : [];
   const upcomingMilestoneAlerts = myBatches
-    .flatMap((b) => computeBatchMilestones(b))
-    .filter((m) => m.daysFromNow >= 0 && m.daysFromNow <= 7)
+    .flatMap((b) => {
+      const doneForBatch = completedMilestoneSessions.filter(
+        (s) =>
+          s.batchId === b.id || (Array.isArray(s.batchIds) && s.batchIds.includes(b.id))
+      );
+      const nextOne = computeBatchMilestones(b, new Date(), doneForBatch).find(
+        (m) => m.statusLabel !== "Completed"
+      );
+      return nextOne ? [nextOne] : [];
+    })
     .sort((a, b) => a.daysFromNow - b.daysFromNow);
 
   return (

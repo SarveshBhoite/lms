@@ -294,7 +294,9 @@ export default function StudentLessonPlayerClient({
 
   const isQuizSatisfied = !currentLesson.quiz || (lessonQuizResult && lessonQuizResult.isPassed);
   const isAssignmentSatisfied = !currentLesson.assignment || Boolean(assignmentSubmission);
-  const canComplete = !isCompleted && isQuizSatisfied && isAssignmentSatisfied;
+  const hasVideo = currentLesson.contentType === "VIDEO" && Boolean(currentLesson.contentUrl);
+  const isVideoSatisfied = !isRecordedMode || !hasVideo || videoFullyWatched;
+  const canComplete = !isCompleted && isQuizSatisfied && isAssignmentSatisfied && isVideoSatisfied;
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20">

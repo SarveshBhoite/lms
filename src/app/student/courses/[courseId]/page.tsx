@@ -15,13 +15,19 @@ export default async function StudentCourseDetailPage({ params }: { params: Prom
   const enrollment = await prisma.enrollment.findFirst({
     where: { userId: studentId, courseId, status: { in: ["ACTIVE", "COMPLETED"] } },
     include: {
-      batch: { select: { id: true, name: true, startDate: true, endDate: true } },
+      batch: { select: { id: true, name: true, startDate: true, endDate: true, mode: true, sourceCourseId: true } },
     },
   });
 
   if (!enrollment && session.role !== "ADMIN") {
     redirect("/unauthorized");
   }
+
+  // For RECORDED batches linked to a previous/source course, serve modules/lessons/recordings from sourceCourseId
+  const effectiveContentCourseId =
+    enrollment?.batch?.mode === "RECORDED" && enrollment?.batch?.sourceCourseId
+      ? enrollment.batch.sourceCourseId
+      : courseId;
 
   const course = await prisma.course.findUnique({
     where: { id: courseId },
@@ -138,11 +144,67 @@ export default async function StudentCourseDetailPage({ params }: { params: Prom
     notFound();
   }
 
+  // If this RECORDED batch links to a previous/source course, swap in its modules/lessons/recordings
+  if (effectiveContentCourseId !== courseId) {
+    const sourceModules = await prisma.courseModule.findMany({
+      where: { courseId: effectiveContentCourseId },
+      orderBy: { orderIndex: "asc" },
+      include: {
+        lessons: {
+          orderBy: { orderIndex: "asc" },
+          include: {
+            resources: true,
+            quiz: {
+              select: {
+                id: true,
+                title: true,
+                passingMarks: true,
+                timeLimitMinutes: true,
+                questions: {
+                  select: {
+                    id: true,
+                    question: true,
+                    type: true,
+                    marks: true,
+                    options: { select: { id: true, text: true, orderIndex: true } },
+                  },
+                },
+                quizAttempts: {
+                  where: { userId: studentId },
+                  orderBy: { startedAt: "desc" },
+                  take: 1,
+                },
+              },
+            },
+            assignment: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                deadline: true,
+                totalMarks: true,
+                submissions: {
+                  where: { userId: studentId },
+                  orderBy: { submittedAt: "desc" },
+                  take: 1,
+                  include: { feedback: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (sourceModules.length > 0) {
+      course.modules = sourceModules as any;
+    }
+  }
+
   const [lessonProgresses, courseProgress, existingCertificate] = await Promise.all([
     prisma.lessonProgress.findMany({
       where: {
         userId: studentId,
-        lesson: { module: { courseId } },
+        lesson: { module: { courseId: effectiveContentCourseId } },
       },
       select: { lessonId: true, isCompleted: true, lastWatchedAt: true },
     }),

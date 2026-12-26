@@ -68,7 +68,8 @@ export function computeBatchMilestones(
     mode?: string;
     course?: { title: string } | null;
   },
-  now = new Date()
+  now = new Date(),
+  completedSessions?: { sessionType: string; scheduledDate: Date | string }[]
 ): ComputedMilestone[] {
   const start = new Date(batch.startDate);
   const end = batch.endDate
@@ -76,10 +77,21 @@ export function computeBatchMilestones(
     : new Date(start.getFullYear(), start.getMonth() + 6, start.getDate());
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+  const completedQueue = (completedSessions || [])
+    .map((s) => ({ type: s.sessionType, date: new Date(s.scheduledDate) }))
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const consumeCompletedDate = (type: string): Date | null => {
+    const idx = completedQueue.findIndex((c) => c.type === type);
+    if (idx === -1) return null;
+    return completedQueue.splice(idx, 1)[0].date;
+  };
+
   const results: ComputedMilestone[] = [];
 
-  // Orientation once at start of batch (Day 4 = startDate + 3 days)
+  // Orientation once at start of batch (Day 4 = startDate + 3 days), anchored to actual completion if done
   let cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 3);
+  const doneOrient = consumeCompletedDate("ORIENTATION");
+  if (doneOrient) cursor = new Date(doneOrient.getFullYear(), doneOrient.getMonth(), doneOrient.getDate());
   const orientDays = Math.round((cursor.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
   results.push({
     batchId: batch.id,
@@ -92,7 +104,7 @@ export function computeBatchMilestones(
     label: "Orientation / Overview Meeting",
     dueDate: cursor.toISOString(),
     daysFromNow: orientDays,
-    statusLabel: getStatusLabel(orientDays),
+    statusLabel: doneOrient ? "Completed" : getStatusLabel(orientDays),
   });
 
   // Ongoing sequential cycle until batch endDate (no monthly reset, no Individual Mock)
@@ -101,7 +113,9 @@ export function computeBatchMilestones(
   while (stepIndex < 60) {
     const step = ONGOING_PATTERN[stepIndex % ONGOING_PATTERN.length];
     cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + step.gapDays);
-    if (cursor.getTime() > end.getTime()) break;
+    const doneDate = consumeCompletedDate(step.type);
+    if (doneDate) cursor = new Date(doneDate.getFullYear(), doneDate.getMonth(), doneDate.getDate());
+    if (!doneDate && cursor.getTime() > end.getTime()) break;
 
     counts[step.type] = (counts[step.type] || 0) + 1;
     const n = counts[step.type];
@@ -124,7 +138,7 @@ export function computeBatchMilestones(
       label,
       dueDate: cursor.toISOString(),
       daysFromNow,
-      statusLabel: getStatusLabel(daysFromNow),
+      statusLabel: doneDate ? "Completed" : getStatusLabel(daysFromNow),
     });
     stepIndex++;
   }

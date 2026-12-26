@@ -272,6 +272,8 @@ export default function BatchesClient({
       startDate: new Date(batch.startDate).toISOString().split("T")[0],
       endDate: new Date(batch.endDate).toISOString().split("T")[0],
       status: batch.status,
+      mode: (batch as any).mode || "ONLINE",
+      sourceCourseId: (batch as any).sourceCourseId || "",
       selectedTrainerIds: batch.trainers.map((t) => t.trainerId),
       selectedStudentIds: batch.students.map((s) => s.userId),
     });
@@ -530,9 +532,26 @@ export default function BatchesClient({
                 <div className="p-6 space-y-4 flex-1">
                   <div className="flex items-center justify-between">
                     {getStatusBadge(b.status)}
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C248C] bg-purple-50 border border-purple-100 px-2.5 py-0.5 rounded-full">
-                      {b.course.level}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      <span
+                        className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                          (b as any).mode === "RECORDED"
+                            ? "bg-pink-50 text-[#E01E6A] border-pink-200"
+                            : (b as any).mode === "PHYSICAL"
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : "bg-indigo-50 text-[#1E2B88] border-indigo-200"
+                        }`}
+                      >
+                        {(b as any).mode === "RECORDED"
+                          ? "RECORDED"
+                          : (b as any).mode === "PHYSICAL"
+                          ? "OFFLINE"
+                          : "LIVE"}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C248C] bg-purple-50 border border-purple-100 px-2.5 py-0.5 rounded-full">
+                        {b.course.level}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">

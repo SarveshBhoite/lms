@@ -47,7 +47,14 @@ export async function GET() {
     ]);
 
     const allMilestones = batches
-      .flatMap((b) => computeBatchMilestones(b))
+      .flatMap((b) => {
+        const doneForBatch = scheduledSessions.filter(
+          (s) =>
+            s.status === "COMPLETED" &&
+            (s.batchId === b.id || (Array.isArray(s.batchIds) && s.batchIds.includes(b.id)))
+        );
+        return computeBatchMilestones(b, new Date(), doneForBatch);
+      })
       .sort((a, b) => a.daysFromNow - b.daysFromNow);
 
     const mergeSuggestions = findMergeSuggestions(allMilestones);
