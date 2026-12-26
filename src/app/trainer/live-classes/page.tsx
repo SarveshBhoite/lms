@@ -114,6 +114,9 @@ export default function TrainerLiveClassesPage() {
   const batchDropdownRef = useRef<HTMLDivElement>(null);
   const [allStudents, setAllStudents] = useState<{ id: string; name: string; email: string }[]>([]);
   const [extraStudentSearch, setExtraStudentSearch] = useState("");
+  const [coursesWithModules, setCoursesWithModules] = useState<
+    { id: string; title: string; modules: { id: string; title: string }[]; batches: { id: string; name: string; status: string }[] }[]
+  >([]);
 
   useEffect(() => {
     fetch("/api/trainer/students")
@@ -121,6 +124,14 @@ export default function TrainerLiveClassesPage() {
       .then((d) => {
         if (d?.success && Array.isArray(d.data)) {
           setAllStudents(d.data.map((s: any) => ({ id: s.id, name: s.name, email: s.email })));
+        }
+      })
+      .catch(() => {});
+    fetch("/api/trainer/courses")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.data)) {
+          setCoursesWithModules(d.data);
         }
       })
       .catch(() => {});
@@ -138,6 +149,7 @@ export default function TrainerLiveClassesPage() {
       | "PD"
       | "INDIVIDUAL_MOCK",
     courseId: "",
+    moduleId: "",
     batchId: "",
     selectedBatchIds: [] as string[],
     extraStudentIds: [] as string[],
@@ -285,6 +297,7 @@ export default function TrainerLiveClassesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           courseId: form.classType === "COURSE" ? form.courseId || null : null,
+          moduleId: form.moduleId || null,
           sessionType: form.sessionType,
           batchId: form.batchId || form.selectedBatchIds[0],
           batchIds: form.selectedBatchIds,
@@ -761,8 +774,8 @@ export default function TrainerLiveClassesPage() {
 
       {/* Stepper Schedule Live Class Modal */}
       {isScheduleModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 max-w-xl w-full space-y-6 shadow-2xl my-8 max-h-[90vh] overflow-y-visible animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 max-w-xl w-full space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto animate-in fade-in zoom-in-95">
             {/* Modal Header & Step Indicator */}
             <div className="flex justify-between items-start border-b border-slate-100 pb-4">
               <div>
@@ -902,39 +915,99 @@ export default function TrainerLiveClassesPage() {
             {/* STEP 2: Scope & Target Batches */}
             {step === 2 && (
               <div className="space-y-5 text-xs">
-                {/* Class Scope Selection */}
+                {/* Single Unified Session Type Selector (replaces duplicate Class Scope toggle) */}
                 <div>
-                  <label className="font-bold text-slate-800 block mb-1.5">Class Scope *</label>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, classType: "COURSE" })}
-                      className={`p-3.5 rounded-2xl border text-left transition ${
-                        form.classType === "COURSE"
-                          ? "border-[#7C248C] bg-purple-50 text-[#7C248C] font-bold ring-1 ring-purple-200"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      <BookOpen className="w-4 h-4 mb-1 text-[#7C248C]" />
-                      <span className="block text-xs font-bold text-slate-900">Course Live Class</span>
-                      <span className="text-[10px] text-slate-500 font-normal">Linked to course index & player</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, classType: "GENERAL" })}
-                      className={`p-3.5 rounded-2xl border text-left transition ${
-                        form.classType === "GENERAL"
-                          ? "border-[#7C248C] bg-purple-50 text-[#7C248C] font-bold ring-1 ring-purple-200"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      <Layers className="w-4 h-4 mb-1 text-indigo-600" />
-                      <span className="block text-xs font-bold text-slate-900">General Batch Session</span>
-                      <span className="text-[10px] text-slate-500 font-normal">Cohort webinar / doubt clearing</span>
-                    </button>
-                  </div>
+                  <label className="font-bold text-slate-800 block mb-1.5">Session Type *</label>
+                  <select
+                    value={form.sessionType}
+                    onChange={(e) => {
+                      const nextType = e.target.value as any;
+                      setForm((prev) => ({
+                        ...prev,
+                        sessionType: nextType,
+                        classType: nextType === "LECTURE" ? "COURSE" : "GENERAL",
+                      }));
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold focus:outline-none focus:border-[#7C248C]"
+                  >
+                    <option value="LECTURE">Lecture Live Class (Course + Live batches)</option>
+                    <option value="INDIVIDUAL_MOCK">Individual Mock (1-on-1 / Selected Students)</option>
+                    <option value="COMMON_MOCK">Common Mock (All modes)</option>
+                    <option value="GD">GD Session (All modes)</option>
+                    <option value="PD">Personality Development (All modes)</option>
+                    <option value="ORIENTATION">Orientation Meeting (All modes)</option>
+                    <option value="MEETING">General Meeting (All modes)</option>
+                  </select>
                 </div>
+
+                {/* Recurring Toggle + Course/Module selector (LECTURE only) */}
+                {form.sessionType === "LECTURE" && (
+                  <div className="p-3.5 rounded-2xl bg-purple-50/60 border border-purple-200/80 space-y-3">
+                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={form.isRecurring}
+                        onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })}
+                        className="w-4 h-4 accent-[#7C248C] rounded cursor-pointer"
+                      />
+                      <span className="font-extrabold text-slate-900 text-xs">
+                        Repeat Daily / Specific Weekdays (Fixed Recurring Lecture)
+                      </span>
+                    </label>
+
+                    {form.isRecurring && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Course *</label>
+                          <select
+                            value={form.courseId}
+                            onChange={(e) => {
+                              const cid = e.target.value;
+                              const courseObj = coursesWithModules.find((c) => c.id === cid);
+                              const autoBatchIds = batches
+                                .filter((b) => b.course?.id === cid)
+                                .map((b) => b.id);
+                              setForm((prev) => ({
+                                ...prev,
+                                courseId: cid,
+                                moduleId: courseObj?.modules?.[0]?.id || "",
+                                selectedBatchIds:
+                                  autoBatchIds.length > 0 ? autoBatchIds : prev.selectedBatchIds,
+                                batchId: autoBatchIds[0] || prev.batchId,
+                              }));
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-purple-200 text-slate-900 text-xs font-semibold focus:outline-none focus:border-[#7C248C]"
+                          >
+                            <option value="">-- Select Course --</option>
+                            {coursesWithModules.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">Module *</label>
+                          <select
+                            value={form.moduleId}
+                            onChange={(e) => setForm({ ...form, moduleId: e.target.value })}
+                            disabled={!form.courseId}
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-purple-200 text-slate-900 text-xs font-semibold focus:outline-none focus:border-[#7C248C] disabled:opacity-50"
+                          >
+                            <option value="">-- Select Module --</option>
+                            {(
+                              coursesWithModules.find((c) => c.id === form.courseId)?.modules || []
+                            ).map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Target Batches: Direct Visible Card List with Nested Checkboxes */}
                 <div className="space-y-2">
@@ -1043,7 +1116,8 @@ export default function TrainerLiveClassesPage() {
                   />
                 </div>
 
-                {/* Recurring Schedule (Mon–Fri / Custom Weekdays) */}
+                {/* Recurring Schedule (Mon–Fri / Custom Weekdays) — LECTURE ONLY */}
+                {form.sessionType === "LECTURE" && (
                 <div className="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-200/80 space-y-2.5">
                   <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1093,41 +1167,24 @@ export default function TrainerLiveClassesPage() {
                     </div>
                   )}
                 </div>
+                )}
 
-                {/* Date & Start Time */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">SESSION TYPE *</label>
-                    <select
-                      value={form.sessionType}
-                      onChange={(e) => setForm({ ...form, sessionType: e.target.value as any })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold focus:outline-none focus:border-[#7C248C]"
-                    >
-                      <option value="LECTURE">Lecture Live Class (Live mode + extra students)</option>
-                      <option value="INDIVIDUAL_MOCK">Individual Mock (1-on-1 / Selected Students)</option>
-                      <option value="COMMON_MOCK">Common Mock (All modes)</option>
-                      <option value="GD">GD Session (All modes)</option>
-                      <option value="PD">Personality Development (All modes)</option>
-                      <option value="ORIENTATION">Orientation Meeting (All modes)</option>
-                      <option value="MEETING">General Meeting (All modes)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      EXTRA / INDIVIDUAL STUDENTS ({form.extraStudentIds.length} selected)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Search student name or email..."
-                      value={extraStudentSearch}
-                      onChange={(e) => setExtraStudentSearch(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
-                    />
-                  </div>
+                {/* Extra / Individual Students Override */}
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    EXTRA / INDIVIDUAL STUDENTS ({form.extraStudentIds.length} selected)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Search student name or email..."
+                    value={extraStudentSearch}
+                    onChange={(e) => setExtraStudentSearch(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
+                  />
                 </div>
 
                 {/* Extra Students Checkbox List */}
-                <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2 space-y-1">
+                <div className="max-h-24 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2 space-y-1">
                   {allStudents
                     .filter((s) => {
                       const q = extraStudentSearch.trim().toLowerCase();
