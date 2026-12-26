@@ -251,6 +251,30 @@ export default function StudentFeesClient() {
         );
       })()}
 
+      {/* Placement Support Fees (After Placement Rule) */}
+      <div className="bg-gradient-to-r from-[#F8F5FF] via-white to-[#FFF4F8] rounded-3xl border border-purple-200/80 p-5 space-y-2.5 text-xs shadow-xs">
+        <h3 className="text-sm font-extrabold text-slate-900">
+          Placement Support Fees <span className="text-[#7C248C] font-semibold">(After Placement)</span>
+        </h3>
+        <p className="text-slate-600 leading-relaxed">
+          At JVM Institute, placement support fees are payable after successful placement. You can choose either option:
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="p-3.5 rounded-2xl bg-white border border-purple-100">
+            <div className="font-extrabold text-[#10162F]">Option 1: Payment from First Salary</div>
+            <p className="text-slate-600 mt-1">
+              Pay an amount equivalent to your first month&apos;s salary (e.g., if ₹90,000 pay ₹90,000; if ₹80,000 pay ₹80,000).
+            </p>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-white border border-pink-100">
+            <div className="font-extrabold text-[#10162F]">Option 2: One-Time After Offer Letter</div>
+            <p className="text-slate-600 mt-1">
+              Pay a fixed one-time placement support fee of <strong className="text-[#E01E6A]">₹50,000</strong> on the first day after receiving your offer letter.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {loading ? (
         <div className="py-12 flex items-center justify-center text-slate-400 text-xs gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading your fee schedule...

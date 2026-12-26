@@ -16,9 +16,12 @@ export default async function StudentLessonViewPage({
   const { courseId, lessonId } = await params;
   const studentId = session.userId;
 
-  // Verify enrollment
+  // Verify enrollment (include batch.mode so batch mode always governs student behavior!)
   const enrollment = await prisma.enrollment.findFirst({
     where: { userId: studentId, courseId, status: { in: ["ACTIVE", "COMPLETED"] } },
+    include: {
+      batch: { select: { mode: true, sourceCourseId: true } },
+    },
   });
 
   if (!enrollment && session.role !== "ADMIN") {
@@ -156,7 +159,7 @@ export default async function StudentLessonViewPage({
       completedLessonIds={completedLessonIds}
       prevLesson={prevLesson ? { id: prevLesson.id, title: prevLesson.title } : null}
       nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
-      enrollmentMode={enrollment?.mode || "ONLINE"}
+      enrollmentMode={enrollment?.batch?.mode || enrollment?.mode || "ONLINE"}
       certificate={
         existingCertificate
           ? {

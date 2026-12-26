@@ -102,7 +102,15 @@ export default async function AdminLiveClassesPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      {lc.meetUrl ? (
+                      {lc.status === "COMPLETED" ? (
+                        <span className="px-3 py-1 rounded-xl bg-slate-100 text-slate-500 text-[11px] font-bold">
+                          Ended
+                        </span>
+                      ) : lc.status === "CANCELLED" ? (
+                        <span className="px-3 py-1 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold">
+                          Cancelled
+                        </span>
+                      ) : lc.meetUrl ? (
                         <a
                           href={lc.meetUrl}
                           target="_blank"
