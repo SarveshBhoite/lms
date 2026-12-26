@@ -88,6 +88,7 @@ interface HtmlLessonEditorProps {
     durationMinutes: number;
     isFreePreview: boolean;
     isFinalLesson?: boolean;
+  requiresLiveRecording?: boolean;
     resources: LessonResource[];
     quiz?: AttachedQuizData | null;
     assignment?: AttachedAssignmentData | null;
@@ -142,6 +143,9 @@ export default function HtmlLessonEditor({
   const [durationMinutes, setDurationMinutes] = useState(initialData?.durationMinutes || 15);
   const [isFreePreview, setIsFreePreview] = useState(initialData?.isFreePreview || false);
   const [isFinalLesson, setIsFinalLesson] = useState(initialData?.isFinalLesson || false);
+  const [requiresLiveRecording, setRequiresLiveRecording] = useState(
+    initialData?.requiresLiveRecording !== undefined ? Boolean(initialData.requiresLiveRecording) : true
+  );
   const [contentType, setContentType] = useState(initialData?.contentType || "TEXT");
   const [contentUrl, setContentUrl] = useState(initialData?.contentUrl || "");
   const [htmlContent, setHtmlContent] = useState(initialData?.textContent || DEFAULT_HTML_TEMPLATE);
@@ -332,6 +336,7 @@ export default function HtmlLessonEditor({
         durationMinutes: Number(durationMinutes),
         isFreePreview,
         isFinalLesson,
+        requiresLiveRecording,
       };
 
       if (hasQuiz && quizForm.title.trim()) {
@@ -741,6 +746,17 @@ export default function HtmlLessonEditor({
               }}
               className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 focus:outline-none focus:border-[#7C248C]"
             />
+            <label className="inline-flex items-center gap-2 pt-1 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={requiresLiveRecording}
+                onChange={(e) => setRequiresLiveRecording(e.target.checked)}
+                className="w-4 h-4 accent-[#7C248C] rounded cursor-pointer"
+              />
+              <span className="text-[11px] font-bold text-slate-700">
+                Requires Live Class Recording (Locks next lesson for Live &amp; Offline batches until recording is uploaded)
+              </span>
+            </label>
           </div>
 
           <GoogleDriveVideoUploader

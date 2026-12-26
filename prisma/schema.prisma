@@ -246,6 +246,7 @@ model Lesson {
   orderIndex      Int         @default(0)
   isFreePreview   Boolean     @default(false)
   isFinalLesson   Boolean     @default(false)
+  requiresLiveRecording Boolean @default(true)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -608,6 +609,12 @@ model LiveClass {
   meetUrl           String
   recordingUrl      String?
   status            LiveClassStatus @default(SCHEDULED)
+  isRecurring       Boolean         @default(false)
+  recurringDays     Int[]           @default([]) // 0=Sun .. 6=Sat
+  recurringTime     String?         // Daily HH:mm e.g. "20:00"
+  isRecurringActive Boolean         @default(true)
+  skippedDates      String[]        @default([]) // ["YYYY-MM-DD"]
+  rescheduledDates  Json?           // { "YYYY-MM-DD": "HH:mm" }
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 

@@ -295,7 +295,13 @@ export default function StudentLessonPlayerClient({
   const isQuizSatisfied = !currentLesson.quiz || (lessonQuizResult && lessonQuizResult.isPassed);
   const isAssignmentSatisfied = !currentLesson.assignment || Boolean(assignmentSubmission);
   const hasVideo = currentLesson.contentType === "VIDEO" && Boolean(currentLesson.contentUrl);
-  const isVideoSatisfied = !isRecordedMode || !hasVideo || videoFullyWatched;
+  const requiresLiveRec =
+    (currentLesson as any).requiresLiveRecording !== false &&
+    (enrollmentMode === "ONLINE" || enrollmentMode === "PHYSICAL");
+  const isLiveRecordingMissing = requiresLiveRec && !currentLesson.contentUrl;
+  const isVideoSatisfied = isRecordedMode
+    ? !hasVideo || videoFullyWatched
+    : !isLiveRecordingMissing;
   const canComplete = !isCompleted && isQuizSatisfied && isAssignmentSatisfied && isVideoSatisfied;
 
   return (
@@ -447,6 +453,14 @@ export default function StudentLessonPlayerClient({
         </div>
 
         {/* Video Player (If lesson is a video) */}
+        {isLiveRecordingMissing && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
+            <span>
+              Live class recording has not been uploaded for this lesson yet. You can proceed to the next lesson once your trainer uploads the recording and you complete the required activities.
+            </span>
+          </div>
+        )}
         {currentLesson.contentType === "VIDEO" && currentLesson.contentUrl && (
           <TrackedVideoPlayer
             src={currentLesson.contentUrl}

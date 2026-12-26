@@ -101,6 +101,14 @@ export default function AdminMockDashboardClient() {
       .catch(() => {});
   }, []);
 
+  const toLocalDateInput = (iso: string) => {
+    const d = new Date(iso);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
   const openScheduleSingle = (m: Milestone) => {
     setModalForm({
       title: `${m.batchName} — ${m.label}`,
@@ -108,7 +116,7 @@ export default function AdminMockDashboardClient() {
       batchIds: [m.batchId],
       mergeLabels: [{ batchId: m.batchId, batchName: m.batchName, label: m.label }],
       trainerId: trainers[0]?.id || "",
-      scheduledDate: m.dueDate.slice(0, 10),
+      scheduledDate: toLocalDateInput(m.dueDate),
       startTime: "19:00",
       durationMinutes: 60,
       meetUrl: "",
@@ -130,7 +138,7 @@ export default function AdminMockDashboardClient() {
         label: i.label,
       })),
       trainerId: trainers[0]?.id || "",
-      scheduledDate: s.targetDate.slice(0, 10),
+      scheduledDate: toLocalDateInput(s.targetDate),
       startTime: "19:00",
       durationMinutes: 60,
       meetUrl: "",

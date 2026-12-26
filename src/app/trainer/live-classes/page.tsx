@@ -150,6 +150,8 @@ export default function TrainerLiveClassesPage() {
     lateCutoffMinutes: 10,
     meetUrl: "",
     recordingUrl: "",
+    isRecurring: false,
+    recurringDays: [1, 2, 3, 4, 5] as number[], // Mon–Fri default
   });
 
   const showToast = (type: "success" | "error", text: string) => {
@@ -295,6 +297,9 @@ export default function TrainerLiveClassesPage() {
           meetUrl: form.meetUrl.trim(),
           useConnectedGoogle: form.platformType === "GOOGLE_MEET",
           recordingUrl: form.recordingUrl || null,
+          isRecurring: form.isRecurring,
+          recurringDays: form.isRecurring ? form.recurringDays : [],
+          recurringTime: form.isRecurring ? `${String(hour24).padStart(2, "0")}:${form.startMinute}` : null,
           status: "SCHEDULED",
         }),
       });
@@ -321,6 +326,8 @@ export default function TrainerLiveClassesPage() {
         lateCutoffMinutes: 10,
         meetUrl: "",
         recordingUrl: "",
+        isRecurring: false,
+        recurringDays: [1, 2, 3, 4, 5],
       });
       fetchLiveClasses();
     } catch (err: any) {
@@ -1034,6 +1041,57 @@ export default function TrainerLiveClassesPage() {
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
                   />
+                </div>
+
+                {/* Recurring Schedule (Mon–Fri / Custom Weekdays) */}
+                <div className="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-200/80 space-y-2.5">
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={form.isRecurring}
+                      onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })}
+                      className="w-4 h-4 accent-[#7C248C] rounded cursor-pointer"
+                    />
+                    <span className="font-extrabold text-slate-900 text-xs">
+                      Repeat Daily / Specific Weekdays (Fixed Live Class Loop)
+                    </span>
+                  </label>
+                  {form.isRecurring && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {[
+                        { d: 1, label: "Mon" },
+                        { d: 2, label: "Tue" },
+                        { d: 3, label: "Wed" },
+                        { d: 4, label: "Thu" },
+                        { d: 5, label: "Fri" },
+                        { d: 6, label: "Sat" },
+                        { d: 0, label: "Sun" },
+                      ].map(({ d, label }) => {
+                        const active = form.recurringDays.includes(d);
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                recurringDays: active
+                                  ? prev.recurringDays.filter((x) => x !== d)
+                                  : [...prev.recurringDays, d],
+                              }))
+                            }
+                            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                              active
+                                ? "jvm-gradient-bg text-white border-transparent shadow-sm"
+                                : "bg-white text-slate-600 border-slate-200 hover:border-purple-300"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Date & Start Time */}

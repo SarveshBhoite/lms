@@ -49,6 +49,7 @@ export const LessonCreateSchema = z.object({
   orderIndex: z.number().int().default(0),
   isFreePreview: z.boolean().default(false),
   isFinalLesson: z.boolean().default(false),
+  requiresLiveRecording: z.boolean().default(true),
 });
 
 export const LessonUpdateSchema = LessonCreateSchema.partial();
