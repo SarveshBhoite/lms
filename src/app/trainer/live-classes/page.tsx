@@ -112,13 +112,35 @@ export default function TrainerLiveClassesPage() {
   // Batch dropdown selector in Step 2
   const [isBatchDropdownOpen, setIsBatchDropdownOpen] = useState(false);
   const batchDropdownRef = useRef<HTMLDivElement>(null);
+  const [allStudents, setAllStudents] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [extraStudentSearch, setExtraStudentSearch] = useState("");
+
+  useEffect(() => {
+    fetch("/api/trainer/students")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.data)) {
+          setAllStudents(d.data.map((s: any) => ({ id: s.id, name: s.name, email: s.email })));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [form, setForm] = useState({
     platformType: "MANUAL" as "MANUAL" | "GOOGLE_MEET",
     classType: "COURSE" as "COURSE" | "GENERAL",
+    sessionType: "LECTURE" as
+      | "LECTURE"
+      | "MEETING"
+      | "ORIENTATION"
+      | "GD"
+      | "COMMON_MOCK"
+      | "PD"
+      | "INDIVIDUAL_MOCK",
     courseId: "",
     batchId: "",
     selectedBatchIds: [] as string[],
+    extraStudentIds: [] as string[],
     title: "",
     description: "",
     scheduledDate: new Date().toISOString().split("T")[0],
@@ -261,8 +283,10 @@ export default function TrainerLiveClassesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           courseId: form.classType === "COURSE" ? form.courseId || null : null,
+          sessionType: form.sessionType,
           batchId: form.batchId || form.selectedBatchIds[0],
           batchIds: form.selectedBatchIds,
+          extraStudentIds: form.extraStudentIds,
           title: form.title.trim(),
           description: form.description?.trim() || null,
           scheduledDate: new Date(form.scheduledDate).toISOString(),
@@ -283,6 +307,8 @@ export default function TrainerLiveClassesPage() {
       setForm({
         platformType: "MANUAL",
         classType: "COURSE",
+        sessionType: "LECTURE",
+        extraStudentIds: [],
         courseId: batches[0]?.course?.id || "",
         batchId: batches[0]?.id || "",
         selectedBatchIds: batches[0] ? [batches[0].id] : [],
@@ -1011,6 +1037,86 @@ export default function TrainerLiveClassesPage() {
                 </div>
 
                 {/* Date & Start Time */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">SESSION TYPE *</label>
+                    <select
+                      value={form.sessionType}
+                      onChange={(e) => setForm({ ...form, sessionType: e.target.value as any })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold focus:outline-none focus:border-[#7C248C]"
+                    >
+                      <option value="LECTURE">Lecture Live Class (Live mode + extra students)</option>
+                      <option value="INDIVIDUAL_MOCK">Individual Mock (1-on-1 / Selected Students)</option>
+                      <option value="COMMON_MOCK">Common Mock (All modes)</option>
+                      <option value="GD">GD Session (All modes)</option>
+                      <option value="PD">Personality Development (All modes)</option>
+                      <option value="ORIENTATION">Orientation Meeting (All modes)</option>
+                      <option value="MEETING">General Meeting (All modes)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      EXTRA / INDIVIDUAL STUDENTS ({form.extraStudentIds.length} selected)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Search student name or email..."
+                      value={extraStudentSearch}
+                      onChange={(e) => setExtraStudentSearch(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
+                    />
+                  </div>
+                </div>
+
+                {/* Extra Students Checkbox List */}
+                <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2 space-y-1">
+                  {allStudents
+                    .filter((s) => {
+                      const q = extraStudentSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)
+                      );
+                    })
+                    .slice(0, 40)
+                    .map((s) => {
+                      const checked = form.extraStudentIds.includes(s.id);
+                      return (
+                        <label
+                          key={s.id}
+                          className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer transition ${
+                            checked
+                              ? "bg-purple-100 text-[#7C248C] font-bold"
+                              : "hover:bg-white text-slate-700"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  extraStudentIds: checked
+                                    ? prev.extraStudentIds.filter((id) => id !== s.id)
+                                    : [...prev.extraStudentIds, s.id],
+                                }))
+                              }
+                              className="accent-[#7C248C] cursor-pointer"
+                            />
+                            <span className="truncate">{s.name}</span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 truncate">{s.email}</span>
+                        </label>
+                      );
+                    })}
+                  {allStudents.length === 0 && (
+                    <div className="text-[11px] text-slate-400 text-center py-2">
+                      No students loaded.
+                    </div>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">SCHEDULED DATE *</label>

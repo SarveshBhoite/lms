@@ -72,10 +72,9 @@ export function computeBatchMilestones(
   completedSessions?: { sessionType: string; scheduledDate: Date | string }[]
 ): ComputedMilestone[] {
   const start = new Date(batch.startDate);
-  const end = batch.endDate
-    ? new Date(batch.endDate)
-    : new Date(start.getFullYear(), start.getMonth() + 6, start.getDate());
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Keep generating the ongoing cycle at least 60 days past today (until batch status becomes COMPLETED)
+  const end = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate() + 60);
 
   const completedQueue = (completedSessions || [])
     .map((s) => ({ type: s.sessionType, date: new Date(s.scheduledDate) }))
