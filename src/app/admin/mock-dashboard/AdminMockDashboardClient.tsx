@@ -330,13 +330,44 @@ export default function AdminMockDashboardClient() {
                     </td>
                     <td className="py-3.5 px-4 font-bold text-slate-800">{m.label}</td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openScheduleSingle(m)}
-                        className="px-3 py-1.5 rounded-xl jvm-gradient-bg text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Video className="w-3 h-3" /> Schedule
-                      </button>
+                      {(() => {
+                        const matched = scheduledSessions.find((s) => {
+                          const coversBatch =
+                            s.batchId === m.batchId ||
+                            (Array.isArray(s.batchIds) && s.batchIds.includes(m.batchId));
+                          if (!coversBatch || s.sessionType !== m.type) return false;
+                          if (s.title && s.title.toLowerCase().includes(m.label.toLowerCase())) return true;
+                          if (Array.isArray(s.mergeLabels)) {
+                            return s.mergeLabels.some(
+                              (ml: any) =>
+                                ml?.batchId === m.batchId &&
+                                String(ml?.label || "").toLowerCase() === m.label.toLowerCase()
+                            );
+                          }
+                          return false;
+                        });
+                        if (matched) {
+                          return (
+                            <a
+                              href={matched.meetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition"
+                            >
+                              <Video className="w-3 h-3" /> Join Meet
+                            </a>
+                          );
+                        }
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => openScheduleSingle(m)}
+                            className="px-3 py-1.5 rounded-xl jvm-gradient-bg text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Video className="w-3 h-3" /> Schedule
+                          </button>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}

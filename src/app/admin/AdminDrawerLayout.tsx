@@ -23,6 +23,7 @@ import {
   Presentation,
   Trophy,
   CalendarClock,
+  Video,
 } from "lucide-react";
 import PushNotificationManager from "@/components/PushNotificationManager";
 
@@ -84,6 +85,7 @@ export default function AdminDrawerLayout({
     { name: "Presentations", href: "/admin/presentations", icon: Presentation },
     { name: "Placements", href: "/admin/placements", icon: Trophy },
     { name: "Mock Dashboard", href: "/admin/mock-dashboard", icon: CalendarClock },
+    { name: "Live Classes", href: "/admin/live-classes", icon: Video },
     { name: "Content Library", href: "/admin/content", icon: FileBox },
     { name: "Recorded Lectures", href: "/admin/recorded-lectures", icon: Film },
     { name: "Fees & Payments", href: "/admin/fees", icon: IndianRupee },

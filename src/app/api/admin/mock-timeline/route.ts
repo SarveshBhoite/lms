@@ -5,11 +5,15 @@ import { computeBatchMilestones, findMergeSuggestions } from "@/lib/batchMilesto
 
 export async function GET() {
   try {
-    await requireTrainerOrAdmin();
+    const session = await requireTrainerOrAdmin();
+    const isTrainer = session.role === "TRAINER";
 
     const [batches, trainers, scheduledSessions] = await Promise.all([
       prisma.batch.findMany({
-        where: { status: { in: ["UPCOMING", "ONGOING"] } },
+        where: {
+          status: { in: ["UPCOMING", "ONGOING"] },
+          ...(isTrainer ? { trainers: { some: { trainerId: session.userId } } } : {}),
+        },
         include: {
           course: { select: { id: true, title: true } },
           _count: { select: { students: true } },

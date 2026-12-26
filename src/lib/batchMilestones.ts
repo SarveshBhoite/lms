@@ -159,7 +159,7 @@ export function findMergeSuggestions(milestones: ComputedMilestone[]): MergeSugg
     for (let j = i + 1; j < candidates.length; j++) {
       const other = candidates[j];
       const otherId = `${other.batchId}:${other.key}`;
-      if (used.has(otherId) || batchIdsInGroup.has(other.batchId)) continue;
+      if (used.has(otherId) || batchIdsInGroup.has(other.batchId) || other.type !== anchor.type) continue;
       if (Math.abs(other.daysFromNow - anchor.daysFromNow) <= 1) {
         group.push(other);
         batchIdsInGroup.add(other.batchId);

@@ -722,6 +722,27 @@ export default function HtmlLessonEditor({
             </label>
           </div>
 
+          {/* Primary Lesson Video URL (YouTube / Google Drive / Direct Video) */}
+          <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-200/80 space-y-2 text-xs">
+            <label className="font-extrabold text-slate-900 flex items-center gap-1.5">
+              <Video className="w-4 h-4 text-[#7C248C]" /> Lesson Video URL (YouTube / Google Drive / Direct Video Link)
+            </label>
+            <p className="text-[11px] text-slate-500">
+              Paste a YouTube link (e.g. <code>https://www.youtube.com/watch?v=...</code>), Google Drive link, or direct MP4 URL. Students will watch it with <strong>TrackedVideoPlayer</strong> (strict no-skip for Recorded mode).
+            </p>
+            <input
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=... or https://drive.google.com/file/d/..."
+              value={contentUrl}
+              onChange={(e) => {
+                const val = e.target.value;
+                setContentUrl(val);
+                if (val.trim()) setContentType("VIDEO");
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 bg-white text-slate-900 focus:outline-none focus:border-[#7C248C]"
+            />
+          </div>
+
           <GoogleDriveVideoUploader
             multiple={true}
             onUploaded={(videos) => {

@@ -11,6 +11,7 @@ import {
   HelpCircle,
   FileCheck,
   Video,
+  CalendarClock,
   Calendar,
   BarChart3,
   Bell,
@@ -89,6 +90,7 @@ export default function TrainerDrawerLayout({
       badge: liveClassesCount,
       badgeTooltip: "Upcoming sessions",
     },
+    { name: "Mock Dashboard", href: "/trainer/mock-dashboard", icon: CalendarClock },
     { name: "Attendance", href: "/trainer/attendance", icon: Calendar },
     { name: "Reports", href: "/trainer/reports", icon: BarChart3 },
     {
