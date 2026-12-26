@@ -65,8 +65,10 @@ export default function AdminMockDashboardClient() {
     startTime: "19:00",
     durationMinutes: 60,
     meetUrl: "",
+    useConnectedGoogle: false,
     description: "",
   });
+  const [googleConnected, setGoogleConnected] = useState<{ isConnected: boolean; email?: string; authUrl?: string } | null>(null);
 
   const showToast = (type: "success" | "error", text: string) => {
     setToast({ type, text });
@@ -91,6 +93,12 @@ export default function AdminMockDashboardClient() {
 
   useEffect(() => {
     fetchTimeline();
+    fetch("/api/trainer/google-account")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.data) setGoogleConnected(j.data);
+      })
+      .catch(() => {});
   }, []);
 
   const openScheduleSingle = (m: Milestone) => {
@@ -104,6 +112,7 @@ export default function AdminMockDashboardClient() {
       startTime: "19:00",
       durationMinutes: 60,
       meetUrl: "",
+      useConnectedGoogle: Boolean(googleConnected?.isConnected),
       description: `Scheduled ${m.label} for ${m.batchName} (${m.courseTitle})`,
     });
     setModalOpen(true);
@@ -125,6 +134,7 @@ export default function AdminMockDashboardClient() {
       startTime: "19:00",
       durationMinutes: 60,
       meetUrl: "",
+      useConnectedGoogle: Boolean(googleConnected?.isConnected),
       description: summary,
     });
     setModalOpen(true);
@@ -446,31 +456,59 @@ export default function AdminMockDashboardClient() {
                 </div>
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Meeting Link (Google Meet / Zoom) *</label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://meet.google.com/..."
-                  value={modalForm.meetUrl}
-                  onChange={(e) => setModalForm({ ...modalForm, meetUrl: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
-                />
-              </div>
+              <div className="space-y-2">
+                <label className="font-bold text-slate-700 block">Meeting Link Source *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalForm({ ...modalForm, useConnectedGoogle: true })}
+                    className={`py-2 px-3 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                      modalForm.useConnectedGoogle
+                        ? "bg-purple-50 border-[#7C248C] text-[#7C248C]"
+                        : "bg-slate-50 border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    Auto Google Meet
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalForm({ ...modalForm, useConnectedGoogle: false })}
+                    className={`py-2 px-3 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                      !modalForm.useConnectedGoogle
+                        ? "bg-purple-50 border-[#7C248C] text-[#7C248C]"
+                        : "bg-slate-50 border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    Custom URL
+                  </button>
+                </div>
 
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Assign Trainer</label>
-                <select
-                  value={modalForm.trainerId}
-                  onChange={(e) => setModalForm({ ...modalForm, trainerId: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
-                >
-                  {trainers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.role})
-                    </option>
-                  ))}
-                </select>
+                {modalForm.useConnectedGoogle ? (
+                  googleConnected?.isConnected ? (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                      Connected as <strong>{googleConnected.email || "Google Account"}</strong> — a Google Meet link will be auto-generated on submit!
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] flex items-center justify-between gap-2">
+                      <span>No Google Account connected yet.</span>
+                      <a
+                        href={googleConnected?.authUrl || "/api/trainer/google-account"}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-bold text-[#7C248C] shrink-0"
+                      >
+                        Connect Google
+                      </a>
+                    </div>
+                  )
+                ) : (
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://meet.google.com/..."
+                    value={modalForm.meetUrl}
+                    onChange={(e) => setModalForm({ ...modalForm, meetUrl: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
+                  />
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">

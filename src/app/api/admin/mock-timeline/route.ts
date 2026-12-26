@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireTrainerOrAdmin, handleApiError } from "@/lib/rbac";
 import prisma from "@/lib/prisma";
 import { computeBatchMilestones, findMergeSuggestions } from "@/lib/batchMilestones";
+import { getValidAccessToken, createGoogleMeetEvent } from "@/lib/googleMeet";
 
 export async function GET() {
   try {
@@ -87,29 +88,68 @@ export async function POST(req: NextRequest) {
       ? [String(body.batchId)]
       : [];
     const primaryBatchId = batchIds[0];
-    const trainerId = body.trainerId || session.userId;
-    const meetUrl = String(body.meetUrl || "").trim();
+    const rawMeetUrl = String(body.meetUrl || "").trim();
+    const useConnectedGoogle = Boolean(body.useConnectedGoogle);
     const scheduledDateStr = body.scheduledDate;
     const startTimeStr = body.startTime || "19:00";
     const durationMinutes = Number(body.durationMinutes) || 60;
     const mergeLabels = Array.isArray(body.mergeLabels) ? body.mergeLabels : undefined;
     const description = body.description ? String(body.description) : null;
 
-    if (!title || !primaryBatchId || !meetUrl || !scheduledDateStr) {
+    if (!title || !primaryBatchId || !scheduledDateStr) {
       return NextResponse.json(
-        { success: false, error: "Title, batch, date, and meeting URL are required." },
+        { success: false, error: "Title, batch, and date are required." },
         { status: 400 }
       );
     }
 
     const batch = await prisma.batch.findUnique({
       where: { id: primaryBatchId },
-      select: { courseId: true },
+      select: {
+        courseId: true,
+        trainers: { select: { trainerId: true }, take: 1 },
+      },
     });
+    const trainerId = batch?.trainers?.[0]?.trainerId || session.userId;
 
     const datePart = String(scheduledDateStr).slice(0, 10);
     const startDateTime = new Date(`${datePart}T${startTimeStr}:00`);
     const endDateTime = new Date(startDateTime.getTime() + durationMinutes * 60 * 1000);
+
+    let finalMeetUrl = rawMeetUrl;
+    if (useConnectedGoogle || !finalMeetUrl) {
+      try {
+        const accessToken = await getValidAccessToken(session.userId);
+        if (accessToken) {
+          const meetEvent = await createGoogleMeetEvent(accessToken, {
+            title,
+            description: description || undefined,
+            startTime: startDateTime,
+            endTime: endDateTime,
+          });
+          finalMeetUrl = meetEvent.meetUrl;
+        }
+      } catch (googleErr: any) {
+        if (!finalMeetUrl) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                googleErr?.message ||
+                "Could not auto-generate Google Meet link. Connect your Google account or paste a custom URL.",
+            },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
+    if (!finalMeetUrl) {
+      return NextResponse.json(
+        { success: false, error: "Please connect your Google account or provide a meeting URL." },
+        { status: 400 }
+      );
+    }
 
     const created = await prisma.liveClass.create({
       data: {
@@ -124,7 +164,7 @@ export async function POST(req: NextRequest) {
         scheduledDate: startDateTime,
         startTime: startDateTime,
         endTime: endDateTime,
-        meetUrl,
+        meetUrl: finalMeetUrl,
         status: "SCHEDULED",
       },
     });

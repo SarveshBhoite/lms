@@ -125,6 +125,8 @@ export async function POST(req: NextRequest) {
         endTime: calculatedEndTime,
         lateCutoffMinutes: Number(lateCutoffMinutes) || 10,
         meetUrl: finalMeetUrl,
+        ...(body.sessionType && { sessionType: body.sessionType }),
+        ...(Array.isArray(body.extraStudentIds) && { extraStudentIds: body.extraStudentIds.filter(Boolean) }),
         recordingUrl: recordingUrl || null,
         status,
       },
