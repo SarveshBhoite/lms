@@ -105,8 +105,12 @@ export async function PATCH(
       lateCutoffMinutes,
       meetUrl,
       recordingUrl,
+      lessonId,
       status,
       batchIds,
+      isRecurringActive,
+      skippedDates,
+      rescheduledDates,
     } = body;
 
     const updated = await prisma.liveClass.update({
@@ -120,8 +124,12 @@ export async function PATCH(
         ...(lateCutoffMinutes !== undefined && { lateCutoffMinutes: Number(lateCutoffMinutes) }),
         ...(meetUrl !== undefined && { meetUrl }),
         ...(recordingUrl !== undefined && { recordingUrl }),
+        ...(lessonId !== undefined && { lessonId: lessonId || null }),
         ...(status !== undefined && { status }),
         ...(Array.isArray(batchIds) && { batchIds }),
+        ...(isRecurringActive !== undefined && { isRecurringActive: Boolean(isRecurringActive) }),
+        ...(Array.isArray(skippedDates) && { skippedDates }),
+        ...(rescheduledDates !== undefined && { rescheduledDates }),
       },
       include: {
         course: { select: { id: true, title: true } },
@@ -129,6 +137,17 @@ export async function PATCH(
         trainer: { select: { id: true, name: true, email: true } },
       },
     });
+
+    // If a recording URL was uploaded and linked to a specific lesson, attach it directly as the lesson's video
+    if (recordingUrl && lessonId) {
+      await prisma.lesson.update({
+        where: { id: String(lessonId) },
+        data: {
+          contentUrl: String(recordingUrl),
+          contentType: "VIDEO",
+        },
+      });
+    }
 
     // If time was modified and class is still upcoming/scheduled, optionally notify students
     if (startTime && new Date(startTime).getTime() !== existingClass.startTime.getTime()) {

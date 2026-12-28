@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import GoogleDriveVideoUploader from "@/components/GoogleDriveVideoUploader";
 import {
   Video,
   Plus,
@@ -41,6 +42,14 @@ interface LiveClassItem {
   lateCutoffMinutes: number;
   meetUrl: string;
   recordingUrl?: string | null;
+  moduleId?: string | null;
+  lessonId?: string | null;
+  isRecurring?: boolean;
+  recurringDays?: number[];
+  recurringTime?: string | null;
+  isRecurringActive?: boolean;
+  skippedDates?: string[];
+  rescheduledDates?: Record<string, string> | null;
   status: "SCHEDULED" | "LIVE" | "COMPLETED" | "CANCELLED";
   course?: { id: string; title: string } | null;
   batch: {
@@ -115,8 +124,101 @@ export default function TrainerLiveClassesPage() {
   const [allStudents, setAllStudents] = useState<{ id: string; name: string; email: string }[]>([]);
   const [extraStudentSearch, setExtraStudentSearch] = useState("");
   const [coursesWithModules, setCoursesWithModules] = useState<
-    { id: string; title: string; modules: { id: string; title: string }[]; batches: { id: string; name: string; status: string }[] }[]
+    {
+      id: string;
+      title: string;
+      modules: { id: string; title: string; lessons?: { id: string; title: string }[] }[];
+      batches: { id: string; name: string; status: string }[];
+    }[]
   >([]);
+
+  // Upload Recording to Admin Google Drive -> Attach to Lesson modal state
+  const [recordingModalClass, setRecordingModalClass] = useState<LiveClassItem | null>(null);
+  const [recCourseId, setRecCourseId] = useState("");
+  const [recModuleId, setRecModuleId] = useState("");
+  const [recLessonId, setRecLessonId] = useState("");
+  const [recUploadedUrl, setRecUploadedUrl] = useState("");
+  const [savingRecording, setSavingRecording] = useState(false);
+
+  const todayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const openRecordingModal = (lc: LiveClassItem) => {
+    const cid = lc.courseId || lc.batch?.id ? (lc.courseId || "") : "";
+    const courseObj = coursesWithModules.find((c) => c.id === cid);
+    const mid = lc.moduleId || courseObj?.modules?.[0]?.id || "";
+    const modObj = courseObj?.modules?.find((m) => m.id === mid);
+    setRecCourseId(cid);
+    setRecModuleId(mid);
+    setRecLessonId(lc.lessonId || modObj?.lessons?.[0]?.id || "");
+    setRecUploadedUrl(lc.recordingUrl || "");
+    setRecordingModalClass(lc);
+  };
+
+  const handleSaveRecording = async () => {
+    if (!recordingModalClass || !recUploadedUrl) {
+      showToast("error", "Please upload a video to Google Drive first.");
+      return;
+    }
+    setSavingRecording(true);
+    try {
+      const res = await fetch(`/api/trainer/live-classes/${recordingModalClass.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recordingUrl: recUploadedUrl,
+          lessonId: recLessonId || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Failed to save recording");
+      showToast(
+        "success",
+        recLessonId
+          ? "Recording uploaded to Google Drive & attached to the selected lesson!"
+          : "Recording saved to Google Drive!"
+      );
+      setRecordingModalClass(null);
+      fetchLiveClasses();
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to save recording");
+    } finally {
+      setSavingRecording(false);
+    }
+  };
+
+  const handleRecurringAction = async (lc: LiveClassItem, action: "skip" | "reschedule" | "stop") => {
+    const key = todayKey();
+    let payload: any = {};
+    if (action === "skip") {
+      if (!confirm(`Skip today's (${key}) session for "${lc.title}"?`)) return;
+      const existing = Array.isArray(lc.skippedDates) ? lc.skippedDates : [];
+      payload = { skippedDates: Array.from(new Set([...existing, key])) };
+    } else if (action === "reschedule") {
+      const newTime = prompt(`Enter new time for today (${key}) in HH:mm (24h format, e.g. 21:00):`, lc.recurringTime || "20:00");
+      if (!newTime) return;
+      const existing = (lc.rescheduledDates && typeof lc.rescheduledDates === "object" ? lc.rescheduledDates : {}) as Record<string, string>;
+      payload = { rescheduledDates: { ...existing, [key]: newTime.trim() } };
+    } else {
+      if (!confirm(`Stop the recurring daily loop for "${lc.title}"?`)) return;
+      payload = { isRecurringActive: false };
+    }
+    try {
+      const res = await fetch(`/api/trainer/live-classes/${lc.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Update failed");
+      showToast("success", action === "stop" ? "Recurring loop stopped." : "Recurring schedule updated for today!");
+      fetchLiveClasses();
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to update recurring schedule");
+    }
+  };
 
   useEffect(() => {
     fetch("/api/trainer/students")
@@ -741,7 +843,52 @@ export default function TrainerLiveClassesPage() {
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openRecordingModal(lc)}
+                      className="w-full py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#7C248C] font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Video className="w-3.5 h-3.5" /> {lc.recordingUrl ? "Update Recording" : "Upload Recording"}
+                    </button>
+                    {lc.isRecurring && lc.isRecurringActive !== false ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRecurringAction(lc, "stop")}
+                        className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      >
+                        Stop Loop
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/trainer/live-classes/${lc.id}`}
+                        className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
+                      >
+                        <CheckSquare className="w-3.5 h-3.5" /> Attendance
+                      </Link>
+                    )}
+                  </div>
+
+                  {lc.isRecurring && lc.isRecurringActive !== false && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRecurringAction(lc, "skip")}
+                        className="py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-[10px] cursor-pointer"
+                      >
+                        Skip Today
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRecurringAction(lc, "reschedule")}
+                        className="py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-[10px] cursor-pointer"
+                      >
+                        Reschedule Today
+                      </button>
+                    </div>
+                  )}
+
                   <Link
                     href={`/trainer/live-classes/${lc.id}`}
                     className={`w-full py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition ${
@@ -1399,6 +1546,152 @@ export default function TrainerLiveClassesPage() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Upload Recording to Admin's Google Drive -> Attach to Specific Lesson Modal */}
+      {recordingModalClass && (
+        <div
+          className="fixed inset-0 z-[200] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setRecordingModalClass(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-gradient-to-r from-[#1E2B88] via-[#7C248C] to-[#E01E6A] text-white flex items-center justify-between shrink-0">
+              <div className="truncate">
+                <h3 className="font-extrabold text-sm">Upload Recording to Google Drive</h3>
+                <p className="text-[11px] text-white/80 truncate">{recordingModalClass.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRecordingModalClass(null)}
+                className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs overflow-y-auto">
+              {/* Select Course -> Module -> Lesson */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Course</label>
+                  <select
+                    value={recCourseId}
+                    onChange={(e) => {
+                      const cid = e.target.value;
+                      const courseObj = coursesWithModules.find((c) => c.id === cid);
+                      const firstMod = courseObj?.modules?.[0];
+                      setRecCourseId(cid);
+                      setRecModuleId(firstMod?.id || "");
+                      setRecLessonId(firstMod?.lessons?.[0]?.id || "");
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
+                  >
+                    <option value="">-- Select Course --</option>
+                    {coursesWithModules.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Module</label>
+                  <select
+                    value={recModuleId}
+                    onChange={(e) => {
+                      const mid = e.target.value;
+                      const courseObj = coursesWithModules.find((c) => c.id === recCourseId);
+                      const modObj = courseObj?.modules?.find((m) => m.id === mid);
+                      setRecModuleId(mid);
+                      setRecLessonId(modObj?.lessons?.[0]?.id || "");
+                    }}
+                    disabled={!recCourseId}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold disabled:opacity-50"
+                  >
+                    <option value="">-- Select Module --</option>
+                    {(coursesWithModules.find((c) => c.id === recCourseId)?.modules || []).map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Attach Recording to Lesson *
+                </label>
+                <select
+                  value={recLessonId}
+                  onChange={(e) => setRecLessonId(e.target.value)}
+                  disabled={!recModuleId}
+                  className="w-full px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/40 text-slate-900 font-bold disabled:opacity-50"
+                >
+                  <option value="">-- Select Lesson to Attach --</option>
+                  {(
+                    coursesWithModules
+                      .find((c) => c.id === recCourseId)
+                      ?.modules?.find((m) => m.id === recModuleId)?.lessons || []
+                  ).map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Direct Upload to Admin's Google Drive */}
+              <div className="space-y-2">
+                <label className="font-bold text-slate-700 block">
+                  Upload Video (Uploads to Admin&apos;s Connected Google Drive)
+                </label>
+                <GoogleDriveVideoUploader
+                  multiple={false}
+                  onUploaded={(videos) => {
+                    if (videos[0]?.url) {
+                      setRecUploadedUrl(videos[0].url);
+                      showToast("success", "Video uploaded to Google Drive! Click Save & Attach to Lesson.");
+                    }
+                  }}
+                />
+                {recUploadedUrl && (
+                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold truncate">
+                    Ready to attach: {recUploadedUrl}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setRecordingModalClass(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingRecording || !recUploadedUrl}
+                  onClick={handleSaveRecording}
+                  className="px-4 py-2 rounded-xl jvm-gradient-bg text-white font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  {savingRecording ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving...
+                    </>
+                  ) : (
+                    "Save & Attach to Lesson"
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
