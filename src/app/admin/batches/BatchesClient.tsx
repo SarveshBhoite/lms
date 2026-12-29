@@ -51,6 +51,7 @@ interface CourseOption {
   id: string;
   title: string;
   level: string;
+  trainerId?: string | null;
 }
 
 interface BatchItem {
@@ -904,7 +905,12 @@ export default function BatchesClient({
                   <span className="text-[10px] text-slate-400">Click to select/deselect</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-44 overflow-y-auto p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                  {trainers.map((tr) => {
+                  {trainers
+                    .filter((tr) => {
+                      const sel = courses.find((c) => c.id === formData.courseId);
+                      return sel?.trainerId ? tr.id === sel.trainerId : true;
+                    })
+                    .map((tr) => {
                     const isSelected = formData.selectedTrainerIds.includes(tr.id);
                     return (
                       <div

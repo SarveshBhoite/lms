@@ -16,10 +16,7 @@ export default async function TrainerBatchesPage() {
     where: isAdmin
       ? {}
       : {
-          OR: [
-            { course: { trainerId } },
-            { trainers: { some: { trainerId } } },
-          ],
+          trainers: { some: { trainerId } },
         },
     include: {
       course: { select: { title: true, slug: true } },
