@@ -183,6 +183,7 @@ interface CourseDetail {
   level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
   prerequisites: string[];
   trainerId: string;
+  trainerIds?: string[];
   status: "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
   createdAt: string;
   updatedAt: string;
@@ -1449,22 +1450,35 @@ export default function CourseDetailClient({
                 <div className="space-y-3 text-xs">
                   <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                     <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">Assigned Faculty</span>
-                    <div className="flex items-center gap-3 pt-1">
-                      {course.trainer.profile?.avatarUrl ? (
-                        <img
-                          src={course.trainer.profile.avatarUrl}
-                          alt={course.trainer.name}
-                          className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-purple-100 text-[#7C248C] flex items-center justify-center font-bold text-sm shrink-0">
-                          {course.trainer.name.charAt(0)}
+                    <div className="space-y-2.5 pt-1">
+                      {Array.from(
+                        new Map(
+                          [
+                            course.trainer,
+                            ...(course.trainerIds || [])
+                              .map((tid) => trainers.find((t) => t.id === tid))
+                              .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+                          ].map((t) => [t.id, t])
+                        ).values()
+                      ).map((tr: any) => (
+                        <div key={tr.id} className="flex items-center gap-3">
+                          {tr.profile?.avatarUrl ? (
+                            <img
+                              src={tr.profile.avatarUrl}
+                              alt={tr.name}
+                              className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-xl bg-purple-100 text-[#7C248C] flex items-center justify-center font-bold text-sm shrink-0">
+                              {tr.name?.charAt(0) || "T"}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm truncate">{tr.name}</div>
+                            <div className="text-slate-500 font-mono text-[11px] truncate">{tr.email}</div>
+                          </div>
                         </div>
-                      )}
-                      <div>
-                        <div className="font-bold text-slate-900 text-sm">{course.trainer?.name}</div>
-                        <div className="text-slate-500 font-mono text-[11px]">{course.trainer?.email}</div>
-                      </div>
+                      ))}
                     </div>
                   </div>
 
