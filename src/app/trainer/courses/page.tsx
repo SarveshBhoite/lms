@@ -16,10 +16,7 @@ export default async function TrainerCoursesPage() {
     where: isAdmin
       ? {}
       : {
-          OR: [
-            { trainerId },
-            { batches: { some: { trainers: { some: { trainerId } } } } },
-          ],
+          OR: [{ trainerId }, { trainerIds: { has: trainerId } }],
         },
     include: {
       modules: { include: { lessons: { select: { id: true } } } },

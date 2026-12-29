@@ -61,7 +61,7 @@ export default async function AdminBatchesPage() {
       orderBy: { startDate: "desc" },
     }),
     prisma.course.findMany({
-      select: { id: true, title: true, level: true, trainerId: true },
+      select: { id: true, title: true, level: true, trainerId: true, trainerIds: true },
       orderBy: { title: "asc" },
     }),
     prisma.user.findMany({

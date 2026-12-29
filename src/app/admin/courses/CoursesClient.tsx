@@ -45,6 +45,7 @@ interface CourseItem {
   level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
   prerequisites: string[];
   trainerId: string;
+  trainerIds?: string[];
   status: "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
   createdAt: string;
   updatedAt: string;
@@ -106,6 +107,7 @@ export default function CoursesClient({
     durationHours: 10,
     level: "BEGINNER" as "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS",
     trainerId: trainers[0]?.id || "",
+    trainerIds: trainers[0]?.id ? [trainers[0].id] : ([] as string[]),
     status: "DRAFT" as "DRAFT" | "PUBLISHED" | "UNPUBLISHED",
     objectives: [""] as string[],
     prerequisites: [""] as string[],
@@ -250,6 +252,7 @@ export default function CoursesClient({
           durationHours: Number(formData.durationHours),
           level: formData.level,
           trainerId: formData.trainerId,
+        trainerIds: Array.from(new Set([formData.trainerId, ...(formData.trainerIds || [])].filter(Boolean))),
           status: formData.status,
           objectives,
           prerequisites,
@@ -303,6 +306,7 @@ export default function CoursesClient({
           durationHours: Number(formData.durationHours),
           level: formData.level,
           trainerId: formData.trainerId,
+        trainerIds: Array.from(new Set([formData.trainerId, ...(formData.trainerIds || [])].filter(Boolean))),
           status: formData.status,
           objectives,
           prerequisites,
@@ -390,6 +394,7 @@ export default function CoursesClient({
       durationHours: course.durationHours,
       level: course.level,
       trainerId: course.trainerId,
+      trainerIds: Array.from(new Set([course.trainerId, ...(course.trainerIds || [])].filter(Boolean))),
       status: course.status,
       objectives: course.objectives && course.objectives.length > 0 ? [...course.objectives] : [""],
       prerequisites: course.prerequisites && course.prerequisites.length > 0 ? [...course.prerequisites] : [""],
@@ -411,6 +416,7 @@ export default function CoursesClient({
       durationHours: 10,
       level: "BEGINNER",
       trainerId: trainers[0]?.id || "",
+    trainerIds: trainers[0]?.id ? [trainers[0].id] : ([] as string[]),
       status: "DRAFT",
       objectives: [""],
       prerequisites: [""],
@@ -729,7 +735,14 @@ export default function CoursesClient({
                       )}
                       <div>
                         <div className="text-xs font-bold text-slate-800 line-clamp-1">
-                          {c.trainer.name}
+                          {Array.from(
+                            new Set([
+                              c.trainer.name,
+                              ...(c.trainerIds || [])
+                                .map((tid) => trainers.find((t) => t.id === tid)?.name)
+                                .filter((n): n is string => Boolean(n)),
+                            ])
+                          ).join(", ")}
                         </div>
                         <div className="text-[10px] text-slate-400 font-mono">
                           {formatDate(c.createdAt)}
@@ -1077,6 +1090,47 @@ export default function CoursesClient({
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="space-y-1 sm:col-span-3">
+                  <label className="font-bold text-slate-700 text-xs">
+                    Assigned Trainers
+                  </label>
+                  <div className="flex flex-wrap gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    {trainers.map((t) => {
+                      const isPrimary = formData.trainerId === t.id;
+                      const isChecked = isPrimary || (formData.trainerIds || []).includes(t.id);
+                      return (
+                        <label
+                          key={t.id}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition ${
+                            isChecked
+                              ? "bg-purple-100 border-purple-300 text-[#7C248C]"
+                              : "bg-white border-slate-200 text-slate-600"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isPrimary}
+                            onChange={() => {
+                              setFormData((prev) => {
+                                const list = prev.trainerIds || [];
+                                return {
+                                  ...prev,
+                                  trainerIds: isChecked
+                                    ? list.filter((id) => id !== t.id)
+                                    : [...list, t.id],
+                                };
+                              });
+                            }}
+                            className="accent-[#7C248C] cursor-pointer"
+                          />
+                          <span>{t.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="space-y-1">

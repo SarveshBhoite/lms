@@ -11,6 +11,7 @@ export const CourseCreateSchema = z.object({
   level: z.nativeEnum(CourseLevel).default(CourseLevel.BEGINNER),
   prerequisites: z.array(z.string()).default([]),
   trainerId: z.string().min(1, "Assigned trainer is required"),
+  trainerIds: z.array(z.string()).default([]),
   status: z.nativeEnum(CourseStatus).default(CourseStatus.DRAFT),
 });
 

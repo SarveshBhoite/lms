@@ -11,10 +11,7 @@ export async function GET(req: NextRequest) {
       where: isAdmin
         ? {}
         : {
-            OR: [
-              { trainerId: session.userId },
-              { batches: { some: { trainers: { some: { trainerId: session.userId } } } } },
-            ],
+            OR: [{ trainerId: session.userId }, { trainerIds: { has: session.userId } }],
           },
       include: {
         modules: {

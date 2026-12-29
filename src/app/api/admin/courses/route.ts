@@ -142,6 +142,7 @@ export async function POST(req: NextRequest) {
         level: validatedData.level,
         prerequisites: validatedData.prerequisites,
         trainerId: validatedData.trainerId,
+        trainerIds: Array.from(new Set([validatedData.trainerId, ...(validatedData.trainerIds || [])])),
         status: validatedData.status,
         ...feeData,
       },

@@ -52,6 +52,7 @@ interface CourseOption {
   title: string;
   level: string;
   trainerId?: string | null;
+  trainerIds?: string[];
 }
 
 interface BatchItem {
@@ -908,7 +909,12 @@ export default function BatchesClient({
                   {trainers
                     .filter((tr) => {
                       const sel = courses.find((c) => c.id === formData.courseId);
-                      return sel?.trainerId ? tr.id === sel.trainerId : true;
+                      if (!sel) return true;
+                      const allowed = new Set<string>([
+                        ...(sel.trainerId ? [sel.trainerId] : []),
+                        ...(Array.isArray(sel.trainerIds) ? sel.trainerIds : []),
+                      ]);
+                      return allowed.size > 0 ? allowed.has(tr.id) : true;
                     })
                     .map((tr) => {
                     const isSelected = formData.selectedTrainerIds.includes(tr.id);
