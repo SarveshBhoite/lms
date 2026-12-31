@@ -24,7 +24,7 @@ export default async function StudentCoursesPage() {
             },
           },
         },
-        batch: { select: { id: true, name: true } },
+        batch: { select: { id: true, name: true, mode: true, sourceCourseId: true } },
       },
       orderBy: { enrolledAt: "desc" },
     }),
@@ -37,11 +37,42 @@ export default async function StudentCoursesPage() {
     }),
   ]);
 
+  const sourceCourseIds = Array.from(
+    new Set(
+      enrollments
+        .filter((en) => en.batch?.mode === "RECORDED" && en.batch?.sourceCourseId)
+        .map((en) => en.batch!.sourceCourseId!)
+    )
+  );
+  const sourceCourses =
+    sourceCourseIds.length > 0
+      ? await prisma.course.findMany({
+          where: { id: { in: sourceCourseIds } },
+          select: {
+            id: true,
+            modules: { select: { id: true, lessons: { select: { id: true } } } },
+          },
+        })
+      : [];
+  const sourceLessonsMap = new Map<string, string[]>(
+    sourceCourses.map((sc) => [
+      sc.id,
+      sc.modules.flatMap((m: any) => (m.lessons || []).map((l: any) => l.id)),
+    ])
+  );
+
   const completedLessonIdSet = new Set(completedLessonProgress.map((lp) => lp.lessonId));
 
   const serialized = enrollments.map((en) => {
     const cp = courseProgresses.find((p) => p.courseId === en.courseId);
-    const allCourseLessonIds = en.course.modules.flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
+    const sourceLessonIds =
+      en.batch?.mode === "RECORDED" && en.batch?.sourceCourseId
+        ? sourceLessonsMap.get(en.batch.sourceCourseId)
+        : undefined;
+    const allCourseLessonIds =
+      sourceLessonIds && sourceLessonIds.length > 0
+        ? sourceLessonIds
+        : en.course.modules.flatMap((m: any) => (m.lessons || []).map((l: any) => l.id));
     const totalLessons = allCourseLessonIds.length;
     const liveCompletedCount = allCourseLessonIds.filter((id: string) => completedLessonIdSet.has(id)).length;
     const completedCount = Math.max(liveCompletedCount, cp ? cp.completedLessonsCount : 0);
