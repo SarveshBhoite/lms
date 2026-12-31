@@ -44,6 +44,7 @@ export default function AdminAdmissionsPage() {
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [selectedApp, setSelectedApp] = useState<any>(null);
   const [previewFile, setPreviewFile] = useState<{ url: string; title: string } | null>(null);
 
@@ -84,6 +85,7 @@ export default function AdminAdmissionsPage() {
     }
 
     setBusyId(id);
+    setBusyAction(action);
     try {
       const res = await fetch(`/api/admin/admissions/${id}`, {
         method: "PATCH",
@@ -102,6 +104,7 @@ export default function AdminAdmissionsPage() {
       showToast("error", err.message || "Failed to update application");
     } finally {
       setBusyId(null);
+      setBusyAction(null);
     }
   };
 
@@ -288,16 +291,24 @@ export default function AdminAdmissionsPage() {
                   <button
                     disabled={busyId === selectedApp.id}
                     onClick={() => handleAction(selectedApp.id, "APPROVE_PAYMENT")}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Send T&amp;C PDF
+                    {busyId === selectedApp.id && busyAction === "APPROVE_PAYMENT" ? (
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Approving &amp; Sending Email...</>
+                    ) : (
+                      <><CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Send T&amp;C PDF</>
+                    )}
                   </button>
                   <button
                     disabled={busyId === selectedApp.id}
                     onClick={() => handleAction(selectedApp.id, "REJECT_PAYMENT")}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition"
                   >
-                    <XCircle className="w-3.5 h-3.5" /> Reject
+                    {busyId === selectedApp.id && busyAction === "REJECT_PAYMENT" ? (
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Rejecting...</>
+                    ) : (
+                      <><XCircle className="w-3.5 h-3.5" /> Reject</>
+                    )}
                   </button>
                 </>
               )}
@@ -320,16 +331,24 @@ export default function AdminAdmissionsPage() {
                   <button
                     disabled={busyId === selectedApp.id}
                     onClick={() => handleAction(selectedApp.id, "APPROVE_FINAL")}
-                    className="px-4 py-2 rounded-xl jvm-gradient-bg text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl jvm-gradient-bg text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Final Approve &amp; Enroll Student
+                    {busyId === selectedApp.id && busyAction === "APPROVE_FINAL" ? (
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Enrolling &amp; Sending Email...</>
+                    ) : (
+                      <><CheckCircle2 className="w-3.5 h-3.5" /> Final Approve &amp; Enroll Student</>
+                    )}
                   </button>
                   <button
                     disabled={busyId === selectedApp.id}
                     onClick={() => handleAction(selectedApp.id, "REJECT_TERMS")}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition"
                   >
-                    <XCircle className="w-3.5 h-3.5" /> Reject PDF
+                    {busyId === selectedApp.id && busyAction === "REJECT_TERMS" ? (
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Rejecting...</>
+                    ) : (
+                      <><XCircle className="w-3.5 h-3.5" /> Reject PDF</>
+                    )}
                   </button>
                 </>
               )}
