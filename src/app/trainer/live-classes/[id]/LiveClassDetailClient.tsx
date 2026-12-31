@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import GoogleDriveVideoUploader from "@/components/GoogleDriveVideoUploader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -118,6 +119,65 @@ export default function LiveClassDetailClient({
 
   // Recording State
   const [recordingUrlInput, setRecordingUrlInput] = useState(initialClass.recordingUrl || "");
+  const [coursesWithModules, setCoursesWithModules] = useState<
+    { id: string; title: string; modules: { id: string; title: string; lessons: { id: string; title: string }[] }[] }[]
+  >([]);
+  const [recCourseId, setRecCourseId] = useState(initialClass.course?.id || "");
+  const [recModuleId, setRecModuleId] = useState((initialClass as any).moduleId || "");
+  const [recLessonId, setRecLessonId] = useState((initialClass as any).lessonId || "");
+  const [allStudents, setAllStudents] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [extraStudentIds, setExtraStudentIds] = useState<string[]>(
+    Array.isArray((initialClass as any).extraStudentIds) ? (initialClass as any).extraStudentIds : []
+  );
+  const [extraSearch, setExtraSearch] = useState("");
+  const [savingExtra, setSavingExtra] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/trainer/students")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.data)) {
+          setAllStudents(d.data.map((s: any) => ({ id: s.id, name: s.name, email: s.email })));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSaveExtraStudents = async () => {
+    setSavingExtra(true);
+    try {
+      const res = await fetch(`/api/trainer/live-classes/${liveClass.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ extraStudentIds }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Failed to update access");
+      showToast("success", `Updated guest access (${extraStudentIds.length} student(s) allowed).`);
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to update guest access");
+    } finally {
+      setSavingExtra(false);
+    }
+  };
+
+  useEffect(() => {
+    fetch("/api/trainer/courses")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.data)) {
+          setCoursesWithModules(d.data);
+          const cid = initialClass.course?.id || d.data[0]?.id || "";
+          const cObj = d.data.find((c: any) => c.id === cid);
+          const mid = (initialClass as any).moduleId || cObj?.modules?.[0]?.id || "";
+          const mObj = cObj?.modules?.find((m: any) => m.id === mid);
+          setRecCourseId((prev) => prev || cid);
+          setRecModuleId((prev: string) => prev || mid);
+          setRecLessonId((prev: string) => prev || (initialClass as any).lessonId || mObj?.lessons?.[0]?.id || "");
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [uploadingRecording, setUploadingRecording] = useState(false);
 
   const showToast = (type: "success" | "error", text: string) => {
@@ -232,13 +292,21 @@ export default function LiveClassDetailClient({
       const res = await fetch(`/api/trainer/live-classes/${liveClass.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recordingUrl: recordingUrlInput }),
+        body: JSON.stringify({
+          recordingUrl: recordingUrlInput,
+          lessonId: recLessonId || undefined,
+        }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "Failed to save recording link");
 
-      showToast("success", "Recording link published & students notified!");
+      showToast(
+        "success",
+        recLessonId
+          ? "Recording uploaded to Google Drive & attached to the selected lesson!"
+          : "Recording link published & students notified!"
+      );
       refreshClass();
       router.refresh();
     } catch (err: any) {
@@ -570,6 +638,73 @@ export default function LiveClassDetailClient({
               </div>
             </div>
           </div>
+
+          {/* Guest / Non-Live Student Access Override */}
+          <div className="pt-6 border-t border-slate-100 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-extrabold text-slate-900">
+                  Allow Extra / Non-Live Students ({extraStudentIds.length} allowed)
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Check any student (e.g. from a Recorded or Offline batch) to grant them access to join this class.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveExtraStudents}
+                disabled={savingExtra}
+                className="px-4 py-2 rounded-xl jvm-gradient-bg text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {savingExtra ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Save Guest Access
+              </button>
+            </div>
+            <input
+              type="text"
+              value={extraSearch}
+              onChange={(e) => setExtraSearch(e.target.value)}
+              placeholder="Search student name or email..."
+              className="w-full max-w-sm px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
+            />
+            <div className="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {allStudents
+                .filter((s) => {
+                  const alreadyInBatch = liveClass.batch.students.some(
+                    (bs) => bs.user.id === s.id
+                  );
+                  if (alreadyInBatch) return false;
+                  const q = extraSearch.trim().toLowerCase();
+                  return !q || s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q);
+                })
+                .map((s) => {
+                  const checked = extraStudentIds.includes(s.id);
+                  return (
+                    <label
+                      key={s.id}
+                      className={`px-3 py-2 rounded-xl border flex items-center gap-2 cursor-pointer transition ${
+                        checked ? "bg-purple-50 border-purple-300" : "bg-white border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setExtraStudentIds((prev) =>
+                            checked ? prev.filter((id) => id !== s.id) : [...prev, s.id]
+                          )
+                        }
+                        className="w-3.5 h-3.5 accent-[#7C248C]"
+                      />
+                      <span className="truncate">
+                        <span className="font-bold text-slate-800 block leading-tight">{s.name}</span>
+                        <span className="text-[10px] text-slate-500">{s.email}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+            </div>
+          </div>
         </div>
       )}
 
@@ -836,55 +971,84 @@ export default function LiveClassDetailClient({
             </p>
           </div>
 
-          {/* Direct File Upload Box */}
-          <div className="p-6 rounded-2xl bg-purple-50/40 border border-dashed border-purple-200 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1E2B88] to-[#7C248C] flex items-center justify-center text-white shrink-0 shadow-sm">
-                <Upload className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold text-slate-900">Upload Video Recording File from Device</h3>
-                <p className="text-[10px] text-slate-500 font-mono">Supports .mp4, .webm, .mkv, .mov files up to 500MB</p>
-              </div>
+          {/* Course -> Module -> Lesson Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Course</label>
+              <select
+                value={recCourseId}
+                onChange={(e) => {
+                  const cid = e.target.value;
+                  const cObj = coursesWithModules.find((c) => c.id === cid);
+                  const firstMod = cObj?.modules?.[0];
+                  setRecCourseId(cid);
+                  setRecModuleId(firstMod?.id || "");
+                  setRecLessonId(firstMod?.lessons?.[0]?.id || "");
+                }}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
+              >
+                <option value="">-- Select Course --</option>
+                {coursesWithModules.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
             </div>
-
-            <div className="flex items-center gap-3 pt-1">
-              <label className="px-5 py-2.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold text-xs cursor-pointer transition inline-flex items-center gap-2 shadow-sm shadow-purple-900/20">
-                {uploadingRecording ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                {uploadingRecording ? "Uploading Recording..." : "Choose Video File"}
-                <input
-                  type="file"
-                  accept="video/*"
-                  disabled={uploadingRecording}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setUploadingRecording(true);
-                    try {
-                      const formData = new FormData();
-                      formData.append("file", file);
-                      formData.append("category", "recordings");
-                      const res = await fetch("/api/upload", { method: "POST", body: formData });
-                      const data = await res.json();
-                      if (!res.ok || !data.success) throw new Error(data.error || "Upload failed");
-                      setRecordingUrlInput(data.data.url);
-                      showToast("success", `File "${data.data.fileName}" uploaded successfully!`);
-                    } catch (err: any) {
-                      showToast("error", err.message || "Failed to upload video file");
-                    } finally {
-                      setUploadingRecording(false);
-                    }
-                  }}
-                  className="hidden"
-                />
-              </label>
-              {recordingUrlInput && (
-                <span className="text-xs font-mono text-[#7C248C] font-bold truncate">
-                  Uploaded File: {recordingUrlInput}
-                </span>
-              )}
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Module</label>
+              <select
+                value={recModuleId}
+                onChange={(e) => {
+                  const mid = e.target.value;
+                  const cObj = coursesWithModules.find((c) => c.id === recCourseId);
+                  const mObj = cObj?.modules?.find((m) => m.id === mid);
+                  setRecModuleId(mid);
+                  setRecLessonId(mObj?.lessons?.[0]?.id || "");
+                }}
+                disabled={!recCourseId}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold disabled:opacity-50"
+              >
+                <option value="">-- Select Module --</option>
+                {(coursesWithModules.find((c) => c.id === recCourseId)?.modules || []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Attach to Lesson</label>
+              <select
+                value={recLessonId}
+                onChange={(e) => setRecLessonId(e.target.value)}
+                disabled={!recModuleId}
+                className="w-full px-3 py-2.5 rounded-xl border border-purple-200 bg-purple-50/40 text-slate-900 font-bold disabled:opacity-50"
+              >
+                <option value="">-- Select Lesson --</option>
+                {(
+                  coursesWithModules
+                    .find((c) => c.id === recCourseId)
+                    ?.modules?.find((m) => m.id === recModuleId)?.lessons || []
+                ).map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.title}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
+
+          {/* Direct Upload to Admin's Google Drive */}
+          <GoogleDriveVideoUploader
+            multiple={false}
+            onUploaded={(videos) => {
+              if (videos[0]?.url) {
+                setRecordingUrlInput(videos[0].url);
+                showToast("success", "Video uploaded to Google Drive! Click Publish Recording to attach.");
+              }
+            }}
+          />
 
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700 font-mono uppercase tracking-wider block">Recording File URL or Path</label>

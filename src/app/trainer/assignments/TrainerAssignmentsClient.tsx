@@ -334,15 +334,15 @@ export default function TrainerAssignmentsClient({
               >
                 <div className="space-y-3.5">
                   {/* Top Badges: Deadline & Total Marks */}
-                  <div className="flex items-center justify-between">
-                    {asgn.lessonTitle ? (
-                      <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-blue-500" />
-                        Self-Paced Lesson Task
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    {asgn.lessonTitle && !asgn.deadline ? (
+                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <Clock className="w-3 h-3 text-blue-500 shrink-0" />
+                        Self-Paced
                       </span>
                     ) : (
                       <span
-                        className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
+                        className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                           asgn.deadline
                             ? isOverdue
                               ? "bg-rose-50 text-rose-700 border-rose-200"
@@ -350,20 +350,20 @@ export default function TrainerAssignmentsClient({
                             : "bg-slate-50 text-slate-600 border-slate-200"
                         }`}
                       >
-                        <Calendar className="w-3 h-3" />
+                        <Calendar className="w-3 h-3 shrink-0" />
                         {asgn.deadline
                           ? `${isOverdue ? "Closed: " : "Due: "}${formatDateSafe(asgn.deadline)}`
                           : "No Deadline"}
                       </span>
                     )}
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(asgn.id, asgn.status)}
                         disabled={togglingId === asgn.id}
                         title={asgn.status === "ACTIVE" ? "Click to set Draft (Hidden from students)" : "Click to make Active (Visible to students)"}
-                        className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition cursor-pointer ${
+                        className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer ${
                           asgn.status === "ACTIVE"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100"
                             : "bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100"
@@ -371,25 +371,25 @@ export default function TrainerAssignmentsClient({
                       >
                         {asgn.status === "ACTIVE" ? (
                           <>
-                            <Eye className="w-3 h-3 text-emerald-600" /> Active
+                            <Eye className="w-3 h-3 text-emerald-600 shrink-0" /> Active
                           </>
                         ) : (
                           <>
-                            <EyeOff className="w-3 h-3 text-amber-600" /> Draft (Hidden)
+                            <EyeOff className="w-3 h-3 text-amber-600 shrink-0" /> Draft
                           </>
                         )}
                       </button>
 
                       {asgn.lessonTitle ? (
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-100/70 text-blue-800">
-                          Lesson Task
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-100/70 text-blue-800 whitespace-nowrap shrink-0">
+                          Lesson
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-pink-50 text-[#E01E6A] border border-pink-200">
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-pink-50 text-[#E01E6A] border border-pink-200 whitespace-nowrap shrink-0">
                           Standalone
                         </span>
                       )}
-                      <span className="text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800">
+                      <span className="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 whitespace-nowrap shrink-0">
                         {asgn.totalMarks}m
                       </span>
                     </div>
