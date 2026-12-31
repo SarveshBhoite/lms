@@ -31,6 +31,10 @@ export default async function StudentProfilePage() {
     notFound();
   }
 
+  const application = await prisma.studentApplication.findUnique({
+    where: { email: student.email },
+  });
+
   const serialized = {
     id: student.id,
     name: student.name,
@@ -52,6 +56,27 @@ export default async function StudentProfilePage() {
     studentBatches: student.studentBatches.map((sb) => ({
       batch: { id: sb.batch.id, name: sb.batch.name },
     })),
+    application: application
+      ? {
+          mode: application.mode,
+          permanentAddress: application.permanentAddress,
+          currentAddress: application.currentAddress,
+          education: application.education,
+          university: application.university,
+          branchStream: application.branchStream,
+          companyName: application.companyName,
+          companyJoiningDate: application.companyJoiningDate
+            ? application.companyJoiningDate.toISOString()
+            : null,
+          hasPfAccount: application.hasPfAccount,
+          hasForm16: application.hasForm16,
+          expectedPackage: application.expectedPackage,
+          tenthPercentage: application.tenthPercentage,
+          twelfthPercentage: application.twelfthPercentage,
+          degreePercentage: application.degreePercentage,
+          utrNumber: application.utrNumber,
+        }
+      : null,
   };
 
   return (

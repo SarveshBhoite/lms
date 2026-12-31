@@ -36,6 +36,23 @@ interface StudentProfileData {
   } | null;
   enrollments: { course: { title: string }; batch?: { name: string } | null }[];
   studentBatches: { batch: { name: string } }[];
+  application?: {
+    mode: string;
+    permanentAddress: string;
+    currentAddress: string;
+    education: string;
+    university: string;
+    branchStream: string;
+    companyName?: string | null;
+    companyJoiningDate?: string | null;
+    hasPfAccount: boolean;
+    hasForm16: boolean;
+    expectedPackage?: string | null;
+    tenthPercentage: string;
+    twelfthPercentage: string;
+    degreePercentage: string;
+    utrNumber?: string | null;
+  } | null;
 }
 
 export default function StudentProfileClient({
@@ -386,6 +403,74 @@ export default function StudentProfileClient({
             </div>
           </div>
         </div>
+
+        {/* Submitted Admission Application Details */}
+        {student.application && (
+          <div className="glass-card rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xs space-y-4">
+            <div className="border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-extrabold text-slate-900">Admission Form Details</h3>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Read-only record submitted during your admission application.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Learning Mode</span>
+                <span className="font-semibold text-slate-900">{student.application.mode}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Education</span>
+                <span className="font-semibold text-slate-900">{student.application.education}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">University</span>
+                <span className="font-semibold text-slate-900">{student.application.university}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Branch / Stream</span>
+                <span className="font-semibold text-slate-900">{student.application.branchStream}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">10th / 12th / Degree %</span>
+                <span className="font-semibold text-slate-900">
+                  {student.application.tenthPercentage} / {student.application.twelfthPercentage} / {student.application.degreePercentage}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Company Name</span>
+                <span className="font-semibold text-slate-900">{student.application.companyName || "N/A"}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Joining Date</span>
+                <span className="font-semibold text-slate-900">
+                  {student.application.companyJoiningDate
+                    ? new Date(student.application.companyJoiningDate).toLocaleDateString("en-IN")
+                    : "N/A"}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Expected Package</span>
+                <span className="font-semibold text-slate-900">{student.application.expectedPackage || "N/A"}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">PF Account / Form 16</span>
+                <span className="font-semibold text-slate-900">
+                  {student.application.hasPfAccount ? "Yes" : "No"} / {student.application.hasForm16 ? "Yes" : "No"}
+                </span>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Permanent Address</span>
+                  <span className="text-slate-800">{student.application.permanentAddress}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Current Address</span>
+                  <span className="text-slate-800">{student.application.currentAddress}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Security & Password Change */}
         <div className="glass-card rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xs space-y-4">
