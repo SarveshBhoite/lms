@@ -949,12 +949,14 @@ export default function HtmlLessonEditor({
                   <div className="space-y-1">
                     <label className="font-bold text-slate-700">Time Limit (Minutes)</label>
                     <input
-                      type="number"
-                      min={0}
-                      max={300}
-                      value={quizForm.timeLimitMinutes}
-                      onChange={(e) => setQuizForm({ ...quizForm, timeLimitMinutes: Number(e.target.value) })}
-                      placeholder="0 = No limit"
+                      type="text"
+                      inputMode="numeric"
+                      value={quizForm.timeLimitMinutes === 0 ? "" : String(quizForm.timeLimitMinutes)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "");
+                        setQuizForm({ ...quizForm, timeLimitMinutes: digits ? Math.min(300, Number(digits)) : 0 });
+                      }}
+                      placeholder="e.g. 30"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
                     />
                   </div>
