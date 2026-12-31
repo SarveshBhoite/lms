@@ -47,6 +47,7 @@ interface CourseItem {
   trainerId: string;
   trainerIds?: string[];
   status: "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
+  acceptingAdmissions?: boolean;
   createdAt: string;
   updatedAt: string;
   trainer: {
@@ -109,6 +110,7 @@ export default function CoursesClient({
     trainerId: trainers[0]?.id || "",
     trainerIds: trainers[0]?.id ? [trainers[0].id] : ([] as string[]),
     status: "DRAFT" as "DRAFT" | "PUBLISHED" | "UNPUBLISHED",
+    acceptingAdmissions: true,
     objectives: [""] as string[],
     prerequisites: [""] as string[],
     onlineFee: 0,
@@ -254,6 +256,7 @@ export default function CoursesClient({
           trainerId: formData.trainerId,
         trainerIds: Array.from(new Set([formData.trainerId, ...(formData.trainerIds || [])].filter(Boolean))),
           status: formData.status,
+          acceptingAdmissions: formData.acceptingAdmissions,
           objectives,
           prerequisites,
           ...(isAdmin
@@ -308,6 +311,7 @@ export default function CoursesClient({
           trainerId: formData.trainerId,
         trainerIds: Array.from(new Set([formData.trainerId, ...(formData.trainerIds || [])].filter(Boolean))),
           status: formData.status,
+          acceptingAdmissions: formData.acceptingAdmissions,
           objectives,
           prerequisites,
           ...(isAdmin
@@ -337,6 +341,28 @@ export default function CoursesClient({
       showToast("error", err.message || "Failed to update course");
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleAdmissionsToggle = async (course: CourseItem) => {
+    const nextVal = course.acceptingAdmissions === false;
+    try {
+      const res = await fetch(`/api/admin/courses/${course.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acceptingAdmissions: nextVal }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update admissions status");
+      }
+      showToast(
+        "success",
+        nextVal ? `Admissions OPEN on /apply for "${course.title}"` : `Admissions CLOSED on /apply for "${course.title}"`
+      );
+      fetchCourses();
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to update admissions status");
     }
   };
 
@@ -396,6 +422,7 @@ export default function CoursesClient({
       trainerId: course.trainerId,
       trainerIds: Array.from(new Set([course.trainerId, ...(course.trainerIds || [])].filter(Boolean))),
       status: course.status,
+      acceptingAdmissions: course.acceptingAdmissions !== false,
       objectives: course.objectives && course.objectives.length > 0 ? [...course.objectives] : [""],
       prerequisites: course.prerequisites && course.prerequisites.length > 0 ? [...course.prerequisites] : [""],
       onlineFee: (course as any).onlineFee || 0,
@@ -418,6 +445,7 @@ export default function CoursesClient({
       trainerId: trainers[0]?.id || "",
     trainerIds: trainers[0]?.id ? [trainers[0].id] : ([] as string[]),
       status: "DRAFT",
+      acceptingAdmissions: true,
       objectives: [""],
       prerequisites: [""],
       onlineFee: 0,
@@ -750,24 +778,39 @@ export default function CoursesClient({
                       </div>
                     </div>
 
-                    {/* Quick Status Toggle */}
-                    {c.status === "PUBLISHED" ? (
-                      <button
-                        onClick={() => handleStatusToggle(c, "UNPUBLISHED")}
-                        className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold border border-amber-200 transition cursor-pointer"
-                        title="Unpublish course"
-                      >
-                        Unpublish
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => handleStatusToggle(c, "PUBLISHED")}
-                        className="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition cursor-pointer"
-                        title="Publish course"
-                      >
-                        Publish
-                      </button>
-                    )}
+                    {/* Quick Status & Admissions Toggles */}
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {isAdmin && (
+                        <button
+                          onClick={() => handleAdmissionsToggle(c)}
+                          className={`px-2 py-1 rounded-xl text-[10px] font-bold border transition cursor-pointer ${
+                            c.acceptingAdmissions !== false
+                              ? "bg-purple-50 hover:bg-purple-100 text-[#7C248C] border-purple-200"
+                              : "bg-slate-100 hover:bg-slate-200 text-slate-500 border-slate-200"
+                          }`}
+                          title="Toggle visibility on public /apply admission form"
+                        >
+                          {c.acceptingAdmissions !== false ? "Apply: Open" : "Apply: Closed"}
+                        </button>
+                      )}
+                      {c.status === "PUBLISHED" ? (
+                        <button
+                          onClick={() => handleStatusToggle(c, "UNPUBLISHED")}
+                          className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold border border-amber-200 transition cursor-pointer"
+                          title="Unpublish course"
+                        >
+                          Unpublish
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleStatusToggle(c, "PUBLISHED")}
+                          className="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition cursor-pointer"
+                          title="Publish course"
+                        >
+                          Publish
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1183,6 +1226,21 @@ export default function CoursesClient({
                   <option value="PUBLISHED">Published (Available for enrollment)</option>
                   <option value="UNPUBLISHED">Unpublished (Hidden from student catalog)</option>
                 </select>
+                {isAdmin && (
+                  <label className="flex items-center gap-2 pt-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={formData.acceptingAdmissions}
+                      onChange={(e) =>
+                        setFormData({ ...formData, acceptingAdmissions: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-[#7C248C]"
+                    />
+                    <span className="text-xs font-bold text-slate-700">
+                      Accepting Admissions (Show this course on public /apply form)
+                    </span>
+                  </label>
+                )}
               </div>
 
               {/* Description */}

@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const [courses, settings] = await Promise.all([
       prisma.course.findMany({
-        where: { status: "PUBLISHED" },
+        where: { acceptingAdmissions: true },
         select: {
           id: true,
           title: true,

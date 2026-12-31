@@ -71,6 +71,7 @@ export default async function AdminCoursesPage() {
       prerequisites: course.prerequisites,
       trainerId: course.trainerId,
       status: course.status,
+      acceptingAdmissions: (course as any).acceptingAdmissions ?? true,
       ...(isAdmin
         ? {
             onlineFee: (course as any).onlineFee || 0,

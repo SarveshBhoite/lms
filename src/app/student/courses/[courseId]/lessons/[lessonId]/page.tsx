@@ -28,6 +28,12 @@ export default async function StudentLessonViewPage({
     redirect("/unauthorized");
   }
 
+  // For RECORDED batches linked to a previous/source course, serve lessons/recordings from sourceCourseId
+  const effectiveContentCourseId =
+    enrollment?.batch?.mode === "RECORDED" && enrollment?.batch?.sourceCourseId
+      ? enrollment.batch.sourceCourseId
+      : courseId;
+
   // Load course with all modules & lessons to determine sequential unlock progression
   const course = await prisma.course.findUnique({
     where: { id: courseId },
@@ -52,11 +58,30 @@ export default async function StudentLessonViewPage({
     notFound();
   }
 
+  if (effectiveContentCourseId !== courseId) {
+    const sourceModules = await prisma.courseModule.findMany({
+      where: { courseId: effectiveContentCourseId },
+      orderBy: { orderIndex: "asc" },
+      include: {
+        lessons: {
+          orderBy: { orderIndex: "asc" },
+          include: {
+            quiz: { select: { id: true, title: true, passingMarks: true } },
+            assignment: { select: { id: true, title: true, totalMarks: true } },
+          },
+        },
+      },
+    });
+    if (sourceModules.length > 0) {
+      course.modules = sourceModules as any;
+    }
+  }
+
   const [lessonProgresses, existingCertificate] = await Promise.all([
     prisma.lessonProgress.findMany({
       where: {
         userId: studentId,
-        lesson: { module: { courseId } },
+        lesson: { module: { courseId: effectiveContentCourseId } },
       },
       select: { lessonId: true, isCompleted: true },
     }),
@@ -160,6 +185,7 @@ export default async function StudentLessonViewPage({
       prevLesson={prevLesson ? { id: prevLesson.id, title: prevLesson.title } : null}
       nextLesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
       enrollmentMode={enrollment?.batch?.mode || enrollment?.mode || "ONLINE"}
+      currentUserId={studentId}
       certificate={
         existingCertificate
           ? {

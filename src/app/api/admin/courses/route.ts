@@ -144,6 +144,7 @@ export async function POST(req: NextRequest) {
         trainerId: validatedData.trainerId,
         trainerIds: Array.from(new Set([validatedData.trainerId, ...(validatedData.trainerIds || [])])),
         status: validatedData.status,
+        acceptingAdmissions: validatedData.acceptingAdmissions ?? true,
         ...feeData,
       },
       include: {

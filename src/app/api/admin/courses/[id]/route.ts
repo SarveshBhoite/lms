@@ -139,6 +139,7 @@ export async function PATCH(
         ...(validatedData.trainerId && { trainerId: validatedData.trainerId }),
         ...(validatedData.trainerIds !== undefined && { trainerIds: validatedData.trainerIds }),
         ...(validatedData.status && { status: validatedData.status }),
+        ...(validatedData.acceptingAdmissions !== undefined && { acceptingAdmissions: validatedData.acceptingAdmissions }),
         ...feeUpdateData,
       },
       include: {

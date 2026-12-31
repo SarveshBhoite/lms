@@ -13,6 +13,7 @@ export const CourseCreateSchema = z.object({
   trainerId: z.string().min(1, "Assigned trainer is required"),
   trainerIds: z.array(z.string()).default([]),
   status: z.nativeEnum(CourseStatus).default(CourseStatus.DRAFT),
+  acceptingAdmissions: z.boolean().default(true),
 });
 
 export const CourseUpdateSchema = CourseCreateSchema.partial();

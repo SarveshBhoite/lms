@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -21,6 +21,7 @@ import {
   Award,
   X,
   ShieldCheck,
+  Clock,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import TrackedVideoPlayer from "@/components/TrackedVideoPlayer";
@@ -102,6 +103,7 @@ interface StudentLessonPlayerProps {
   prevLesson: { id: string; title: string } | null;
   nextLesson: { id: string; title: string } | null;
   enrollmentMode?: string;
+  currentUserId?: string;
   certificate?: {
     id: string;
     certificateNumber: string;
@@ -117,11 +119,14 @@ export default function StudentLessonPlayerClient({
   prevLesson,
   nextLesson,
   enrollmentMode = "ONLINE",
+  currentUserId,
   certificate: initialCertificate,
 }: StudentLessonPlayerProps) {
   const isRecordedMode = enrollmentMode === "RECORDED";
   const [maxWatchedTime, setMaxWatchedTime] = useState(0);
-  const [videoFullyWatched, setVideoFullyWatched] = useState(!isRecordedMode);
+  const [videoFullyWatched, setVideoFullyWatched] = useState(
+    !isRecordedMode || initialCompletedIds.includes(currentLesson.id)
+  );
   const router = useRouter();
   const [completedIds, setCompletedIds] = useState<string[]>(initialCompletedIds);
   const [certificate, setCertificate] = useState<any | null>(initialCertificate || null);
@@ -171,6 +176,10 @@ export default function StudentLessonPlayerClient({
     return currentLesson.quiz?.quizAttempts?.[0] || null;
   });
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const quizDurationSec = Math.max(0, (currentLesson.quiz?.timeLimitMinutes || 0) * 60);
+  const [quizStarted, setQuizStarted] = useState(quizDurationSec === 0);
+  const [quizTimeLeft, setQuizTimeLeft] = useState(quizDurationSec);
+  const autoSubmittedRef = useRef(false);
 
   // In-Lesson Assignment state
   const [lessonAssignmentUrl, setLessonAssignmentUrl] = useState("");
@@ -185,6 +194,46 @@ export default function StudentLessonPlayerClient({
     setToastMessage({ type, text });
     setTimeout(() => setToastMessage(null), 4000);
   };
+
+  const isVideoContentUrl = (url?: string | null) => {
+    if (!url) return false;
+    const lower = url.toLowerCase();
+    return (
+      currentLesson.contentType === "VIDEO" ||
+      lower.includes("youtube.com") ||
+      lower.includes("youtu.be") ||
+      lower.includes("drive.google.com") ||
+      /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(lower)
+    );
+  };
+
+  const hasVideo = isVideoContentUrl(currentLesson.contentUrl);
+  const requiresLiveRec =
+    (currentLesson as any).requiresLiveRecording !== false &&
+    (enrollmentMode === "ONLINE" || enrollmentMode === "PHYSICAL");
+  const isLiveRecordingMissing = requiresLiveRec && !currentLesson.contentUrl;
+  const isVideoSatisfied = isRecordedMode
+    ? !hasVideo || videoFullyWatched || isCompleted
+    : !isLiveRecordingMissing;
+
+  // Countdown timer for timed in-lesson quizzes
+  useEffect(() => {
+    if (!currentLesson.quiz || lessonQuizResult || !quizStarted || quizDurationSec <= 0) return;
+    if (quizTimeLeft <= 0) {
+      if (!autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        handleQuizSubmit(currentLesson.quiz.id);
+      }
+      return;
+    }
+    const timer = setInterval(() => {
+      setQuizTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [quizStarted, quizTimeLeft, lessonQuizResult, quizDurationSec, currentLesson.quiz]);
+
+  const formatTimer = (sec: number) =>
+    `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
 
   // Submit Quiz
   const handleQuizSubmit = async (quizId: string) => {
@@ -202,7 +251,7 @@ export default function StudentLessonPlayerClient({
       if (data.data.isPassed) {
         showToast("success", `🎉 Passed! You scored ${data.data.score}%. Lesson requirements updated.`);
         if (!completedIds.includes(currentLesson.id)) {
-          if (!currentLesson.assignment || assignmentSubmission) {
+          if ((!currentLesson.assignment || assignmentSubmission) && isVideoSatisfied) {
             setCompletedIds((prev) => [...prev, currentLesson.id]);
             fetch(`/api/student/lessons/${currentLesson.id}/complete`, { method: "POST" }).catch(() => {});
           }
@@ -253,7 +302,7 @@ export default function StudentLessonPlayerClient({
       setAssignmentSubmission(data.data);
       showToast("success", "Project submitted! Requirement satisfied.");
       if (!completedIds.includes(currentLesson.id)) {
-        if (!currentLesson.quiz || (lessonQuizResult && lessonQuizResult.isPassed)) {
+        if ((!currentLesson.quiz || (lessonQuizResult && lessonQuizResult.isPassed)) && isVideoSatisfied) {
           setCompletedIds((prev) => [...prev, currentLesson.id]);
           fetch(`/api/student/lessons/${currentLesson.id}/complete`, { method: "POST" }).catch(() => {});
         }
@@ -294,14 +343,6 @@ export default function StudentLessonPlayerClient({
 
   const isQuizSatisfied = !currentLesson.quiz || (lessonQuizResult && lessonQuizResult.isPassed);
   const isAssignmentSatisfied = !currentLesson.assignment || Boolean(assignmentSubmission);
-  const hasVideo = currentLesson.contentType === "VIDEO" && Boolean(currentLesson.contentUrl);
-  const requiresLiveRec =
-    (currentLesson as any).requiresLiveRecording !== false &&
-    (enrollmentMode === "ONLINE" || enrollmentMode === "PHYSICAL");
-  const isLiveRecordingMissing = requiresLiveRec && !currentLesson.contentUrl;
-  const isVideoSatisfied = isRecordedMode
-    ? !hasVideo || videoFullyWatched
-    : !isLiveRecordingMissing;
   const canComplete = !isCompleted && isQuizSatisfied && isAssignmentSatisfied && isVideoSatisfied;
 
   return (
@@ -375,7 +416,7 @@ export default function StudentLessonPlayerClient({
               className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition shadow-xs ${
                 isCompleted
                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                  : !isQuizSatisfied || !isAssignmentSatisfied
+                  : !canComplete
                   ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
                   : "jvm-gradient-bg jvm-gradient-hover text-white shadow-md shadow-purple-900/20 hover:scale-[1.02] cursor-pointer"
               }`}
@@ -385,6 +426,14 @@ export default function StudentLessonPlayerClient({
               ) : isCompleted ? (
                 <>
                   <Check className="w-4 h-4 text-emerald-600" /> Completed
+                </>
+              ) : isLiveRecordingMissing ? (
+                <>
+                  <AlertTriangle className="w-4 h-4" /> Recording Pending
+                </>
+              ) : !isVideoSatisfied ? (
+                <>
+                  <Play className="w-4 h-4" /> Watch Full Video to Unlock
                 </>
               ) : !isQuizSatisfied ? (
                 <>
@@ -461,11 +510,12 @@ export default function StudentLessonPlayerClient({
             </span>
           </div>
         )}
-        {currentLesson.contentType === "VIDEO" && currentLesson.contentUrl && (
+        {hasVideo && currentLesson.contentUrl && (
           <TrackedVideoPlayer
             src={currentLesson.contentUrl}
             isRecordedMode={isRecordedMode}
             durationMinutes={currentLesson.durationMinutes}
+            storageKey={currentUserId ? `${currentUserId}:${currentLesson.id}` : undefined}
             onFullyWatched={() => setVideoFullyWatched(true)}
           />
         )}
@@ -524,13 +574,31 @@ export default function StudentLessonPlayerClient({
                     Lesson Assessment: {currentLesson.quiz.title}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Auto-evaluated checkpoint. Score $\ge$ {currentLesson.quiz.passingMarks}% to satisfy lesson completion.
+                    Auto-evaluated checkpoint. Score ≥ {currentLesson.quiz.passingMarks}% to satisfy lesson completion.
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-purple-50 text-[#7C248C] border border-purple-200">
-                Pass Mark: {currentLesson.quiz.passingMarks}%
-              </span>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                {quizDurationSec > 0 && !lessonQuizResult && quizStarted && (
+                  <span
+                    className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 ${
+                      quizTimeLeft <= 60
+                        ? "bg-rose-50 text-rose-700 border-rose-200 animate-pulse"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" /> {formatTimer(quizTimeLeft)}
+                  </span>
+                )}
+                {quizDurationSec > 0 && (!quizStarted || lessonQuizResult) && (
+                  <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" /> {currentLesson.quiz.timeLimitMinutes} min
+                  </span>
+                )}
+                <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-purple-50 text-[#7C248C] border border-purple-200">
+                  Pass Mark: {currentLesson.quiz.passingMarks}%
+                </span>
+              </div>
             </div>
 
             {lessonQuizResult ? (
@@ -561,7 +629,12 @@ export default function StudentLessonPlayerClient({
                 {!lessonQuizResult.isPassed && (
                   <button
                     type="button"
-                    onClick={() => setLessonQuizResult(null)}
+                    onClick={() => {
+                      setLessonQuizResult(null);
+                      setQuizTimeLeft(quizDurationSec);
+                      autoSubmittedRef.current = false;
+                      setQuizStarted(quizDurationSec === 0);
+                    }}
                     className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition"
                   >
                     Retake Assessment
@@ -634,6 +707,29 @@ export default function StudentLessonPlayerClient({
                   })}
                 </div>
               )}
+              </div>
+            ) : !quizStarted && quizDurationSec > 0 ? (
+              <div className="p-8 rounded-2xl bg-purple-50/50 border border-purple-200 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-white border border-purple-200 text-[#7C248C] flex items-center justify-center mx-auto shadow-xs">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-slate-900 text-sm">Timed Assessment Ready</h4>
+                  <p className="text-xs text-slate-600 mt-1">
+                    You have <strong>{currentLesson.quiz.timeLimitMinutes} minutes</strong> to complete this quiz. It will auto-submit when the timer reaches 00:00. Passing mark: <strong>{currentLesson.quiz.passingMarks}%</strong>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuizTimeLeft(quizDurationSec);
+                    autoSubmittedRef.current = false;
+                    setQuizStarted(true);
+                  }}
+                  className="px-6 py-2.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold text-xs shadow-sm cursor-pointer"
+                >
+                  Start Timed Quiz
+                </button>
               </div>
             ) : (
               <div className="space-y-6">
@@ -755,9 +851,28 @@ export default function StudentLessonPlayerClient({
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-pink-50 text-[#E01E6A] border border-pink-200">
-                {currentLesson.assignment.totalMarks} Marks
-              </span>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                {currentLesson.assignment.deadline && (() => {
+                  const dueDate = new Date(currentLesson.assignment.deadline);
+                  const isOverdue = !assignmentSubmission && dueDate.getTime() < Date.now();
+                  return (
+                    <span
+                      className={`text-xs font-mono font-bold px-3 py-1 rounded-full border flex items-center gap-1 ${
+                        isOverdue
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      {isOverdue ? "Overdue: " : "Due: "}
+                      {dueDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                    </span>
+                  );
+                })()}
+                <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-pink-50 text-[#E01E6A] border border-pink-200">
+                  {currentLesson.assignment.totalMarks} Marks
+                </span>
+              </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
