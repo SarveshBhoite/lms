@@ -355,6 +355,8 @@ export default function StudentProfileClient({
               <label className="font-bold text-slate-700 block mb-1.5">Designation / Major / College</label>
               <input
                 type="text"
+                name="student-designation"
+                autoComplete="off"
                 placeholder="e.g. Full Stack Engineering Scholar"
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
@@ -415,6 +417,8 @@ export default function StudentProfileClient({
               <label className="font-bold text-slate-700 block mb-1.5">Current Password</label>
               <input
                 type={showPassword ? "text" : "password"}
+                name="current-password-change"
+                autoComplete="new-password"
                 placeholder="••••••••"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}

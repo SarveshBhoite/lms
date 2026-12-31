@@ -191,7 +191,12 @@ export default async function StudentDashboardPage() {
   const myBatches =
     myBatchIds.length > 0
       ? await prisma.batch.findMany({
-          where: { id: { in: myBatchIds }, status: { in: ["UPCOMING", "ONGOING"] } },
+          where: {
+            id: { in: myBatchIds },
+            status: "ONGOING",
+            startDate: { lte: new Date() },
+            course: { status: "PUBLISHED" },
+          },
           select: { id: true, name: true, courseId: true, startDate: true, endDate: true, mode: true },
         })
       : [];
