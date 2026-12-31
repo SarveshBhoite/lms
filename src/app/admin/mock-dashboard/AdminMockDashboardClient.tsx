@@ -49,6 +49,7 @@ export default function AdminMockDashboardClient() {
   const [trainers, setTrainers] = useState<{ id: string; name: string; role: string }[]>([]);
   const [scheduledSessions, setScheduledSessions] = useState<any[]>([]);
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const [batchFilter, setBatchFilter] = useState<string>("ALL");
   const [windowFilter, setWindowFilter] = useState<"UPCOMING" | "ALL">("UPCOMING");
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -169,7 +170,12 @@ export default function AdminMockDashboardClient() {
     }
   };
 
+  const batchOptions = Array.from(
+    new Map(milestones.map((m) => [m.batchId, m.batchName])).entries()
+  ).sort((a, b) => a[1].localeCompare(b[1]));
+
   const visibleMilestones = milestones.filter((m) => {
+    if (batchFilter !== "ALL" && m.batchId !== batchFilter) return false;
     if (typeFilter !== "ALL" && m.type !== typeFilter) return false;
     if (windowFilter === "UPCOMING" && (m.daysFromNow < -3 || m.daysFromNow > 30)) return false;
     return true;
@@ -256,6 +262,18 @@ export default function AdminMockDashboardClient() {
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs text-xs">
         <div className="flex items-center gap-2 flex-wrap">
           <Filter className="w-4 h-4 text-slate-400" />
+          <select
+            value={batchFilter}
+            onChange={(e) => setBatchFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800"
+          >
+            <option value="ALL">All Batches</option>
+            {batchOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
