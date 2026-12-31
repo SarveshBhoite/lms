@@ -679,7 +679,30 @@ export default function HtmlLessonEditor({
                   <div className="mb-6 rounded-2xl overflow-hidden shadow-xs border border-slate-200 bg-black">
                     {contentUrl.includes("youtube.com") || contentUrl.includes("youtu.be") ? (
                       <iframe
-                        src={contentUrl.replace("watch?v=", "embed/")}
+                        src={(() => {
+                          try {
+                            let id = "";
+                            if (contentUrl.includes("youtu.be/")) {
+                              id = contentUrl.split("youtu.be/")[1].split(/[?&/]/)[0];
+                            } else if (contentUrl.includes("/embed/")) {
+                              id = contentUrl.split("/embed/")[1].split(/[?&/]/)[0];
+                            } else if (contentUrl.includes("/shorts/")) {
+                              id = contentUrl.split("/shorts/")[1].split(/[?&/]/)[0];
+                            } else {
+                              id = new URL(contentUrl).searchParams.get("v") || "";
+                            }
+                            return id ? `https://www.youtube.com/embed/${id}` : contentUrl;
+                          } catch {
+                            return contentUrl;
+                          }
+                        })()}
+                        className="w-full aspect-video rounded-2xl"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : contentUrl.includes("drive.google.com") ? (
+                      <iframe
+                        src={contentUrl.replace("/view", "/preview")}
                         className="w-full aspect-video rounded-2xl"
                         allowFullScreen
                       />
