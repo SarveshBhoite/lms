@@ -521,18 +521,18 @@ export default function StudentLessonPlayerClient({
         )}
 
         {/* Rich Lesson Notes HTML Display */}
-        <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 shadow-xs">
-          {currentLesson.textContent ? (
+        {currentLesson.textContent && currentLesson.textContent.trim() !== "" ? (
+          <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 shadow-xs">
             <div
               className="prose prose-slate max-w-none text-slate-800 leading-relaxed space-y-4"
               dangerouslySetInnerHTML={{ __html: currentLesson.textContent }}
             />
-          ) : (
-            <div className="text-center py-10 text-slate-400 text-xs">
-              No textual notes provided for this lesson.
-            </div>
-          )}
-        </div>
+          </div>
+        ) : !currentLesson.quiz && !currentLesson.assignment && !hasVideo ? (
+          <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 shadow-xs text-center py-10 text-slate-400 text-xs">
+            No textual notes provided for this lesson.
+          </div>
+        ) : null}
 
         {/* Protected Lesson Resources */}
         {currentLesson.resources.length > 0 && (

@@ -95,6 +95,7 @@ interface HtmlLessonEditorProps {
   };
   backUrl: string; // e.g. /admin/courses/[id] or /trainer/courses/[id]
   apiBaseUrl: string; // e.g. /api/admin/courses/[id]/modules/[moduleId]/lessons
+  defaultMode?: "lesson" | "quiz" | "assignment";
 }
 
 const DEFAULT_HTML_TEMPLATE = `<h2>1. Introduction to the Topic</h2>
@@ -135,20 +136,33 @@ export default function HtmlLessonEditor({
   initialData,
   backUrl,
   apiBaseUrl,
+  defaultMode = "lesson",
 }: HtmlLessonEditorProps) {
   const router = useRouter();
+  const isStandaloneQuiz = defaultMode === "quiz";
+  const isStandaloneAssignment = defaultMode === "assignment";
 
   const [title, setTitle] = useState(initialData?.title || "");
   const [description, setDescription] = useState(initialData?.description || "");
-  const [durationMinutes, setDurationMinutes] = useState(initialData?.durationMinutes || 15);
+  const [durationMinutes, setDurationMinutes] = useState(
+    initialData?.durationMinutes || (isStandaloneQuiz ? 30 : 15)
+  );
   const [isFreePreview, setIsFreePreview] = useState(initialData?.isFreePreview || false);
   const [isFinalLesson, setIsFinalLesson] = useState(initialData?.isFinalLesson || false);
   const [requiresLiveRecording, setRequiresLiveRecording] = useState(
-    initialData?.requiresLiveRecording !== undefined ? Boolean(initialData.requiresLiveRecording) : true
+    initialData?.requiresLiveRecording !== undefined
+      ? Boolean(initialData.requiresLiveRecording)
+      : defaultMode === "lesson"
   );
   const [contentType, setContentType] = useState(initialData?.contentType || "TEXT");
   const [contentUrl, setContentUrl] = useState(initialData?.contentUrl || "");
-  const [htmlContent, setHtmlContent] = useState(initialData?.textContent || DEFAULT_HTML_TEMPLATE);
+  const [htmlContent, setHtmlContent] = useState(
+    initialData?.textContent !== undefined
+      ? initialData.textContent
+      : defaultMode === "lesson"
+      ? DEFAULT_HTML_TEMPLATE
+      : ""
+  );
 
   // Lesson-specific Resources
   const [resources, setResources] = useState<LessonResource[]>(initialData?.resources || []);
@@ -273,7 +287,7 @@ export default function HtmlLessonEditor({
   };
 
   // Attached Lesson Quiz (Optional)
-  const [hasQuiz, setHasQuiz] = useState(Boolean(initialData?.quiz));
+  const [hasQuiz, setHasQuiz] = useState(Boolean(initialData?.quiz) || isStandaloneQuiz);
   const [quizForm, setQuizForm] = useState<AttachedQuizData>(() => {
     if (initialData?.quiz) {
       return initialData.quiz;
@@ -303,7 +317,9 @@ export default function HtmlLessonEditor({
   });
 
   // Attached Lesson Assignment (Optional)
-  const [hasAssignment, setHasAssignment] = useState(Boolean(initialData?.assignment));
+  const [hasAssignment, setHasAssignment] = useState(
+    Boolean(initialData?.assignment) || isStandaloneAssignment
+  );
   const [assignmentForm, setAssignmentForm] = useState<AttachedAssignmentData>(() => {
     if (initialData?.assignment) {
       return initialData.assignment;
@@ -344,7 +360,7 @@ export default function HtmlLessonEditor({
           title: quizForm.title,
           description: quizForm.description,
           passingMarks: Number(quizForm.passingMarks),
-          timeLimitMinutes: Number(quizForm.timeLimitMinutes),
+          timeLimitMinutes: isStandaloneQuiz ? Number(quizForm.timeLimitMinutes) : 0,
           questions: quizForm.questions,
         };
       } else {
@@ -356,7 +372,7 @@ export default function HtmlLessonEditor({
           title: assignmentForm.title,
           description: assignmentForm.description,
           instructions: assignmentForm.instructions,
-          deadline: assignmentForm.deadline || null,
+          deadline: isStandaloneAssignment ? assignmentForm.deadline || null : null,
           totalMarks: Number(assignmentForm.totalMarks),
         };
       } else {
@@ -450,7 +466,13 @@ export default function HtmlLessonEditor({
               <span className="text-xs font-bold text-slate-600 truncate max-w-xs">{moduleTitle}</span>
             </div>
             <h1 className="text-sm font-extrabold text-slate-900 truncate">
-              {lessonId ? `Edit Lesson: ${title || "Untitled"}` : "Create New Lesson Studio"}
+              {lessonId
+                ? `Edit Lesson: ${title || "Untitled"}`
+                : isStandaloneQuiz
+                ? "Create Full Timed Quiz Checkpoint"
+                : isStandaloneAssignment
+                ? "Create Full Assignment Checkpoint"
+                : "Create New Lesson Studio"}
             </h1>
           </div>
         </div>
@@ -458,6 +480,7 @@ export default function HtmlLessonEditor({
         {/* Action Controls */}
         <div className="flex items-center gap-3">
           {/* View Toggles */}
+          {defaultMode === "lesson" && (
           <div className="hidden md:flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
             <button
               onClick={() => setActiveView("split")}
@@ -484,6 +507,7 @@ export default function HtmlLessonEditor({
               Live Preview
             </button>
           </div>
+          )}
 
           <button
             onClick={handleSave}
@@ -501,13 +525,29 @@ export default function HtmlLessonEditor({
         {/* Lesson Metadata Panel */}
         <div className="glass-card p-6 rounded-3xl border border-slate-200 bg-white shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div className="space-y-1 sm:col-span-2">
-            <label className="font-bold text-slate-700">Lesson Title *</label>
+            <label className="font-bold text-slate-700">
+              {isStandaloneQuiz
+                ? "Quiz Checkpoint Title *"
+                : isStandaloneAssignment
+                ? "Assignment Checkpoint Title *"
+                : "Lesson Title *"}
+            </label>
             <input
               type="text"
               required
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. 01 - Deep Dive into PostgreSQL Indexing & Optimization"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (isStandaloneQuiz) setQuizForm((p) => ({ ...p, title: e.target.value }));
+                if (isStandaloneAssignment) setAssignmentForm((p) => ({ ...p, title: e.target.value }));
+              }}
+              placeholder={
+                isStandaloneQuiz
+                  ? "e.g. Module 1 Final Timed Quiz"
+                  : isStandaloneAssignment
+                  ? "e.g. Module 1 Hands-on Assignment"
+                  : "e.g. 01 - Deep Dive into PostgreSQL Indexing & Optimization"
+              }
               className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-[#7C248C]"
             />
           </div>
@@ -557,6 +597,9 @@ export default function HtmlLessonEditor({
         </div>
 
         {/* Split Editor + Live Preview Area */}
+        {/* ---------------- SECTION: FULL HTML & VIDEO EDITOR ---------------- */}
+        {defaultMode === "lesson" && (
+        <>
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-[600px]">
           {/* LEFT: HTML CODE & RICH TAGS TOOLBAR */}
           {(activeView === "split" || activeView === "editor") && (
@@ -789,6 +832,7 @@ export default function HtmlLessonEditor({
                 title: v.name,
                 fileUrl: v.url,
                 fileType: "video/mp4",
+                fileSize: 0,
               }));
               setResources((prev) => [...prev, ...newResources]);
             }}
@@ -841,9 +885,11 @@ export default function HtmlLessonEditor({
             </div>
           )}
         </div>
+        </>
+        )}
 
         {/* ---------------- SECTION: OPTIONAL ATTACHED QUIZ ---------------- */}
-        <div className="glass-card p-6 rounded-3xl border border-slate-200 bg-white shadow-xs space-y-5">
+        <div className={`glass-card p-6 rounded-3xl border border-slate-200 bg-white shadow-xs space-y-5 ${isStandaloneAssignment ? "hidden" : ""}`}>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-purple-100 text-[#7C248C] flex items-center justify-center shrink-0">
@@ -874,7 +920,7 @@ export default function HtmlLessonEditor({
 
           {hasQuiz && (
             <div className="space-y-6 pt-2 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className={`grid grid-cols-1 gap-4 ${isStandaloneQuiz ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
                 <div className="sm:col-span-2 space-y-1">
                   <label className="font-bold text-slate-700">Quiz Title *</label>
                   <input
@@ -898,6 +944,21 @@ export default function HtmlLessonEditor({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
                   />
                 </div>
+
+                {isStandaloneQuiz && (
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Time Limit (Minutes)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={300}
+                      value={quizForm.timeLimitMinutes}
+                      onChange={(e) => setQuizForm({ ...quizForm, timeLimitMinutes: Number(e.target.value) })}
+                      placeholder="0 = No limit"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:border-[#7C248C]"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Questions List */}
@@ -1095,7 +1156,7 @@ export default function HtmlLessonEditor({
         </div>
 
         {/* ---------------- SECTION: OPTIONAL ATTACHED ASSIGNMENT ---------------- */}
-        <div className="glass-card p-6 rounded-3xl border border-slate-200 bg-white shadow-xs space-y-5">
+        <div className={`glass-card p-6 rounded-3xl border border-slate-200 bg-white shadow-xs space-y-5 ${isStandaloneQuiz ? "hidden" : ""}`}>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-pink-100 text-[#E01E6A] flex items-center justify-center shrink-0">
@@ -1126,7 +1187,7 @@ export default function HtmlLessonEditor({
 
           {hasAssignment && (
             <div className="space-y-4 pt-2 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className={`grid grid-cols-1 gap-4 ${isStandaloneAssignment ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
                 <div className="sm:col-span-2 space-y-1">
                   <label className="font-bold text-slate-700">Assignment Title *</label>
                   <input
@@ -1148,6 +1209,18 @@ export default function HtmlLessonEditor({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:border-[#E01E6A]"
                   />
                 </div>
+
+                {isStandaloneAssignment && (
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Submission Deadline</label>
+                    <input
+                      type="date"
+                      value={assignmentForm.deadline ? assignmentForm.deadline.slice(0, 10) : ""}
+                      onChange={(e) => setAssignmentForm({ ...assignmentForm, deadline: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:border-[#E01E6A]"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1">

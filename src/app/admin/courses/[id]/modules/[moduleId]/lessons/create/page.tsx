@@ -5,15 +5,19 @@ import HtmlLessonEditor from "@/components/HtmlLessonEditor";
 
 export default async function AdminLessonCreatePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string; moduleId: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
   const session = await getSession();
   if (!session || (session.role !== "ADMIN" && session.role !== "TRAINER")) {
     redirect("/login");
   }
 
-  const { id: courseId, moduleId } = await params;
+  const [{ id: courseId, moduleId }, { mode }] = await Promise.all([params, searchParams]);
+  const defaultMode: "lesson" | "quiz" | "assignment" =
+    mode === "quiz" ? "quiz" : mode === "assignment" ? "assignment" : "lesson";
 
   const [course, courseModule] = await Promise.all([
     prisma.course.findUnique({
@@ -38,6 +42,7 @@ export default async function AdminLessonCreatePage({
       moduleTitle={courseModule.title}
       backUrl={`/admin/courses/${course.id}`}
       apiBaseUrl={`/api/admin/courses/${course.id}/modules/${courseModule.id}/lessons`}
+      defaultMode={defaultMode}
     />
   );
 }

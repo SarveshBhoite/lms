@@ -1212,12 +1212,26 @@ export default function CourseDetailClient({
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
 
-                      {/* Add Lesson to this module -> Navigate to Full HTML Studio */}
+                      {/* Add Lesson / Full Quiz / Full Assignment to this module */}
                       <Link
                         href={`/admin/courses/${course.id}/modules/${m.id}/lessons/create`}
                         className="px-3 py-1.5 rounded-xl jvm-gradient-bg jvm-gradient-hover text-white font-bold text-xs flex items-center gap-1 transition shadow-xs hover:scale-[1.02] shrink-0 whitespace-nowrap"
                       >
-                        <Plus className="w-3.5 h-3.5 shrink-0" /> HTML Lesson Studio
+                        <Plus className="w-3.5 h-3.5 shrink-0" /> Lesson
+                      </Link>
+                      <Link
+                        href={`/admin/courses/${course.id}/modules/${m.id}/lessons/create?mode=quiz`}
+                        className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#7C248C] border border-purple-200 font-bold text-xs flex items-center gap-1 transition shrink-0 whitespace-nowrap"
+                        title="Add a mandatory standalone timed quiz checkpoint to this module"
+                      >
+                        <HelpCircle className="w-3.5 h-3.5 shrink-0" /> Full Quiz
+                      </Link>
+                      <Link
+                        href={`/admin/courses/${course.id}/modules/${m.id}/lessons/create?mode=assignment`}
+                        className="px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-[#E01E6A] border border-pink-200 font-bold text-xs flex items-center gap-1 transition shrink-0 whitespace-nowrap"
+                        title="Add a mandatory assignment checkpoint with deadline to this module"
+                      >
+                        <FileCheck className="w-3.5 h-3.5 shrink-0" /> Full Assignment
                       </Link>
 
                       {/* Edit Module */}
