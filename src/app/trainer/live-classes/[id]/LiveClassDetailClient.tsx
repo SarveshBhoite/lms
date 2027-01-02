@@ -595,6 +595,47 @@ export default function LiveClassDetailClient({
                   </p>
 
                   <div className="flex flex-wrap gap-2.5 pt-2">
+                    {(liveClass as any).isRecurring && liveClass.status !== "COMPLETED" && (() => {
+                      const now = new Date();
+                      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                      const completedDays: string[] = Array.isArray((liveClass as any).completedDates)
+                        ? (liveClass as any).completedDates
+                        : [];
+                      const endedToday = completedDays.includes(todayKey);
+                      return (
+                        <button
+                          type="button"
+                          disabled={actionLoading || endedToday}
+                          onClick={async () => {
+                            setActionLoading(true);
+                            try {
+                              const res = await fetch(`/api/trainer/live-classes/${liveClass.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ endTodayDate: todayKey }),
+                              });
+                              const data = await res.json();
+                              if (!res.ok || !data.success) throw new Error(data.error || "Failed to end today's class");
+                              showToast("success", "Today's class ended! Join link closed for today & rolled to next scheduled day.");
+                              refreshClass();
+                              router.refresh();
+                            } catch (err: any) {
+                              showToast("error", err.message || "Failed to end today's class");
+                            } finally {
+                              setActionLoading(false);
+                            }
+                          }}
+                          className={`px-5 py-2.5 rounded-xl font-bold text-xs transition flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60 ${
+                            endedToday
+                              ? "bg-slate-200 text-slate-600 cursor-default"
+                              : "jvm-gradient-bg text-white hover:opacity-95"
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          {endedToday ? `Today's Class Ended (${todayKey})` : "End Today's Class"}
+                        </button>
+                      );
+                    })()}
                     {liveClass.status !== "COMPLETED" && (
                       <button
                         onClick={() => handleStatusChange("COMPLETED")}
@@ -602,7 +643,7 @@ export default function LiveClassDetailClient({
                         className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
                       >
                         {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                        Mark Session as COMPLETED
+                        {(liveClass as any).isRecurring ? "End Entire Loop" : "Mark Session as COMPLETED"}
                       </button>
                     )}
                     {liveClass.status !== "CANCELLED" && liveClass.status !== "COMPLETED" && (

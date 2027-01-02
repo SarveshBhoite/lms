@@ -616,6 +616,7 @@ model LiveClass {
   recurringTime     String?         // Daily HH:mm e.g. "20:00"
   isRecurringActive Boolean         @default(true)
   skippedDates      String[]        @default([]) // ["YYYY-MM-DD"]
+  completedDates    String[]        @default([]) // ["YYYY-MM-DD"] days trainer clicked End Today's Class
   rescheduledDates  Json?           // { "YYYY-MM-DD": "HH:mm" }
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
@@ -636,6 +637,7 @@ model Attendance {
   id                 String           @id @default(cuid())
   liveClassId        String
   userId             String
+  sessionDate        String           @default("default") // "YYYY-MM-DD" for recurring classes
   status             AttendanceStatus @default(PRESENT)
   isApproved         Boolean          @default(false)
   joinClickTime      DateTime?
@@ -649,9 +651,10 @@ model Attendance {
   liveClass          LiveClass        @relation(fields: [liveClassId], references: [id], onDelete: Cascade)
   user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([liveClassId, userId])
+  @@unique([liveClassId, userId, sessionDate])
   @@index([liveClassId])
   @@index([userId])
+  @@index([sessionDate])
   @@index([status])
   @@index([isApproved])
 }

@@ -111,8 +111,16 @@ export async function PATCH(
       extraStudentIds,
       isRecurringActive,
       skippedDates,
+      completedDates,
+      endTodayDate,
       rescheduledDates,
     } = body;
+
+    const nextCompletedDates = Array.isArray(completedDates)
+      ? completedDates
+      : typeof endTodayDate === "string" && endTodayDate.trim()
+      ? Array.from(new Set([...(existingClass.completedDates || []), endTodayDate.trim()]))
+      : undefined;
 
     const updated = await prisma.liveClass.update({
       where: { id },
@@ -131,6 +139,7 @@ export async function PATCH(
         ...(Array.isArray(extraStudentIds) && { extraStudentIds }),
         ...(isRecurringActive !== undefined && { isRecurringActive: Boolean(isRecurringActive) }),
         ...(Array.isArray(skippedDates) && { skippedDates }),
+        ...(nextCompletedDates !== undefined && { completedDates: nextCompletedDates }),
         ...(rescheduledDates !== undefined && { rescheduledDates }),
       },
       include: {

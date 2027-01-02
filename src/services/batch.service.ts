@@ -84,9 +84,10 @@ export class BatchService {
     return prisma.$transaction(async (tx) => {
       const att = await tx.attendance.upsert({
         where: {
-          liveClassId_userId: {
+          liveClassId_userId_sessionDate: {
             liveClassId: data.liveClassId,
             userId: data.userId,
+            sessionDate: "default",
           },
         },
         update: {
@@ -95,6 +96,7 @@ export class BatchService {
         create: {
           liveClassId: data.liveClassId,
           userId: data.userId,
+          sessionDate: "default",
           status: data.status as AttendanceStatus,
         },
       });

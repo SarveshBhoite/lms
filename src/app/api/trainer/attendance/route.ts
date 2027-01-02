@@ -29,19 +29,28 @@ export async function POST(req: NextRequest) {
       throw new AuthError("Forbidden: You do not have access to mark attendance for this batch", 403);
     }
 
+    const sessionDate =
+      typeof body.sessionDate === "string" && body.sessionDate.trim()
+        ? body.sessionDate.trim()
+        : liveClass.isRecurring
+        ? new Date().toISOString().slice(0, 10)
+        : "default";
+
     // Upsert attendance for each student record and send notification
     for (const record of records) {
       if (record.userId && record.status) {
         await prisma.attendance.upsert({
           where: {
-            liveClassId_userId: {
+            liveClassId_userId_sessionDate: {
               liveClassId,
               userId: record.userId,
+              sessionDate,
             },
           },
           create: {
             liveClassId,
             userId: record.userId,
+            sessionDate,
             status: record.status,
           },
           update: {

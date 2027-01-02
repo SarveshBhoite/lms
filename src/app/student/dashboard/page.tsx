@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { computeBatchMilestones } from "@/lib/batchMilestones";
+import { applyRecurringOccurrence } from "@/lib/recurringClass";
 import StudentMilestonePopup from "@/components/StudentMilestonePopup";
 import {
   BookOpen,
@@ -50,7 +51,7 @@ export default async function StudentDashboardPage() {
     student,
     enrollments,
     courseProgresses,
-    liveClasses,
+    rawLiveClasses,
     quizAttempts,
     assignmentSubmissions,
     notifications,
@@ -232,6 +233,8 @@ export default async function StudentDashboardPage() {
       return nextOne ? [nextOne] : [];
     })
     .sort((a, b) => a.daysFromNow - b.daysFromNow);
+
+  const liveClasses = rawLiveClasses.map((lc) => applyRecurringOccurrence(lc as any) as typeof lc);
 
   return (
     <div className="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">

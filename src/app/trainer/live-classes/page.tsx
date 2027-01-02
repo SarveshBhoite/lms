@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import GoogleDriveVideoUploader from "@/components/GoogleDriveVideoUploader";
+import { applyRecurringOccurrence } from "@/lib/recurringClass";
 import {
   Video,
   Plus,
@@ -756,7 +757,8 @@ export default function TrainerLiveClassesPage() {
         </div>
       ) : filteredClasses.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClasses.map((lc) => {
+          {filteredClasses.map((rawLc) => {
+            const lc = applyRecurringOccurrence(rawLc as any) as LiveClassItem;
             const approvedAttCount = lc.attendances?.filter((a) => a.isApproved).length || 0;
             const pendingAttCount = lc.attendances?.filter((a) => !a.isApproved).length || 0;
             const isCourseClass = Boolean(lc.courseId || lc.course);

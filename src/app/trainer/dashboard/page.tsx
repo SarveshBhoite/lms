@@ -23,6 +23,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { redirect } from "next/navigation";
+import { applyRecurringOccurrence } from "@/lib/recurringClass";
 import TrainerAnalyticsSection from "./TrainerAnalyticsSection";
 
 export default async function TrainerDashboardPage() {
@@ -51,7 +52,7 @@ export default async function TrainerDashboardPage() {
     rawBatches,
     assignments,
     quizzes,
-    upcomingLiveClasses,
+    rawUpcomingLiveClasses,
     recentSubmissions,
     recentQuizAttempts,
     recentBatchStudents,
@@ -136,20 +137,27 @@ export default async function TrainerDashboardPage() {
       orderBy: { createdAt: "desc" },
     }),
 
-    // 5. Strictly upcoming live interactive sessions (scheduledDate >= now, status not CANCELLED)
+    // 5. Upcoming & active recurring live interactive sessions (status SCHEDULED/LIVE)
     prisma.liveClass.findMany({
       where: {
-        ...(isAdmin
-          ? {}
-          : {
-              OR: [
-                { trainerId },
-                { batch: { trainers: { some: { trainerId } } } },
-                { batch: { course: { trainerId } } },
-              ],
-            }),
-        scheduledDate: { gte: now },
-        status: { in: ["SCHEDULED", "LIVE"] },
+        AND: [
+          isAdmin
+            ? {}
+            : {
+                OR: [
+                  { trainerId },
+                  { batch: { trainers: { some: { trainerId } } } },
+                  { batch: { course: { trainerId } } },
+                ],
+              },
+          {
+            OR: [
+              { scheduledDate: { gte: now } },
+              { isRecurring: true, isRecurringActive: true },
+            ],
+          },
+          { status: { in: ["SCHEDULED", "LIVE"] } },
+        ],
       },
       include: {
         batch: { select: { name: true, course: { select: { title: true } } } },
@@ -342,6 +350,8 @@ export default async function TrainerDashboardPage() {
   ]
     .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
     .slice(0, 3); // STRICTLY 3 latest per user request
+
+  const upcomingLiveClasses = rawUpcomingLiveClasses.map((lc) => applyRecurringOccurrence(lc as any) as typeof lc);
 
   return (
     <div className="p-6 sm:p-10 space-y-8 max-w-7xl w-full mx-auto">

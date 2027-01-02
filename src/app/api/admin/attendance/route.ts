@@ -84,16 +84,20 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    const sessionDate = typeof body.sessionDate === "string" && body.sessionDate.trim() ? body.sessionDate.trim() : "default";
+
     const updated = await prisma.attendance.upsert({
       where: {
-        liveClassId_userId: {
+        liveClassId_userId_sessionDate: {
           liveClassId,
           userId,
+          sessionDate,
         },
       },
       create: {
         liveClassId,
         userId,
+        sessionDate,
         status,
       },
       update: {

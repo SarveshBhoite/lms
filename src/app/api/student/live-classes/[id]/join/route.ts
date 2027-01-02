@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { handleApiError, AuthError } from "@/lib/rbac";
+import { getActiveRecurringOccurrence, toLocalDateKey } from "@/lib/recurringClass";
 
 export async function POST(
   req: NextRequest,
@@ -47,8 +48,9 @@ export async function POST(
       }, { status: 400 });
     }
 
-    // Verify student belongs to at least one allowed batch
+    // Verify student belongs to at least one allowed batch OR is in extraStudentIds
     const allBatchIds = liveClass.batchIds.length > 0 ? liveClass.batchIds : [liveClass.batchId];
+    const isExtraStudent = Array.isArray(liveClass.extraStudentIds) && liveClass.extraStudentIds.includes(studentId);
     const isEnrolledInBatch = await prisma.batchStudent.findFirst({
       where: {
         userId: studentId,
@@ -56,23 +58,35 @@ export async function POST(
       },
     });
 
-    if (!isEnrolledInBatch && session.role !== "ADMIN") {
+    if (!isEnrolledInBatch && !isExtraStudent && session.role !== "ADMIN") {
       return NextResponse.json({ success: false, error: "You are not enrolled in the batch for this live session" }, { status: 403 });
     }
 
-    // Attendance calculation based on current time vs startTime + lateCutoffMinutes
+    // For recurring classes, block joining if trainer already ended today's class
     const now = new Date();
-    const startTime = new Date(liveClass.startTime);
+    const todayKey = toLocalDateKey(now);
+    const sessionDate = liveClass.isRecurring ? todayKey : "default";
+    if (liveClass.isRecurring && Array.isArray(liveClass.completedDates) && liveClass.completedDates.includes(todayKey)) {
+      return NextResponse.json({
+        success: false,
+        error: "Today's class session has already ended. See you in the next scheduled class!",
+        recordingUrl: liveClass.recordingUrl,
+      }, { status: 400 });
+    }
+
+    // Attendance calculation based on current time vs active startTime + lateCutoffMinutes
+    const occ = liveClass.isRecurring ? getActiveRecurringOccurrence(liveClass as any, now) : null;
+    const startTime = occ ? occ.startTime : new Date(liveClass.startTime);
     const cutoffMinutes = liveClass.lateCutoffMinutes || 10;
     const lateThresholdTime = new Date(startTime.getTime() + cutoffMinutes * 60 * 1000);
 
     const isLate = now.getTime() > lateThresholdTime.getTime();
     const attendanceStatus = isLate ? "LATE" : "PRESENT";
 
-    // Upsert student attendance check-in (pending trainer approval)
+    // Upsert student attendance check-in for this day (pending trainer approval)
     const existingAttendance = await prisma.attendance.findUnique({
       where: {
-        liveClassId_userId: { liveClassId, userId: studentId },
+        liveClassId_userId_sessionDate: { liveClassId, userId: studentId, sessionDate },
       },
     });
 
@@ -81,6 +95,7 @@ export async function POST(
         data: {
           liveClassId,
           userId: studentId,
+          sessionDate,
           status: attendanceStatus,
           isApproved: false, // Pending trainer/admin confirmation
           joinClickTime: now,
