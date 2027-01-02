@@ -38,6 +38,7 @@ export default async function StudentAttendancePage() {
 
   const serialized = attendances.map((att) => ({
     id: att.id,
+    sessionDate: (att as any).sessionDate || null,
     status: att.status,
     isApproved: att.isApproved,
     joinClickTime: att.joinClickTime ? att.joinClickTime.toISOString() : null,

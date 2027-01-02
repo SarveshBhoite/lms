@@ -19,6 +19,7 @@ import {
 
 interface AttendanceItem {
   id: string;
+  sessionDate?: string | null;
   status: "PRESENT" | "LATE" | "EXCUSED" | "ABSENT" | string;
   isApproved: boolean;
   joinClickTime: string | null;
@@ -229,7 +230,11 @@ export default function StudentAttendanceClient({
                     <td className="py-4 px-5 font-mono">
                       <div className="text-slate-900 font-bold flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        {formatDateSafe(att.liveClass.scheduledDate)}
+                        {formatDateSafe(
+                          att.sessionDate && /^\d{4}-\d{2}-\d{2}$/.test(att.sessionDate)
+                            ? `${att.sessionDate}T00:00:00`
+                            : att.liveClass.scheduledDate
+                        )}
                       </div>
                       <div className="text-slate-500 text-[11px] flex items-center gap-1.5 mt-0.5">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />

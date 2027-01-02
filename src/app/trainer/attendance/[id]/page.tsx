@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { verifyTrainerBatchAccess } from "@/lib/rbac";
 import { redirect, notFound } from "next/navigation";
+import { applyRecurringOccurrence } from "@/lib/recurringClass";
 import TrainerAttendanceBatchClient from "./TrainerAttendanceBatchClient";
 
 export default async function TrainerBatchAttendanceDetailPage({
@@ -73,10 +74,14 @@ export default async function TrainerBatchAttendanceDetailPage({
     orderBy: { scheduledDate: "desc" },
   });
 
+  const rolledLiveClasses = liveClasses.map((lc) =>
+    applyRecurringOccurrence(lc as any)
+  );
+
   return (
     <TrainerAttendanceBatchClient
       batch={batch as any}
-      liveClasses={liveClasses as any}
+      liveClasses={rolledLiveClasses as any}
       currentUserId={session.userId}
     />
   );

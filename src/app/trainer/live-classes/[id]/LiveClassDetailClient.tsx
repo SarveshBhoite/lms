@@ -367,7 +367,7 @@ export default function LiveClassDetailClient({
                 className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
                   liveClass.status === "LIVE"
                     ? "bg-rose-50 text-rose-700 border-rose-200 animate-pulse"
-                    : liveClass.status === "COMPLETED"
+                    : liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0)
                     ? "bg-slate-100 text-slate-700 border-slate-300"
                     : "bg-purple-50 text-[#7C248C] border-purple-200"
                 }`}
@@ -383,15 +383,15 @@ export default function LiveClassDetailClient({
             <p className="text-slate-500 text-xs font-mono flex items-center gap-2 flex-wrap">
               <span>Course: <strong className="text-slate-800">{liveClass.batch.course.title}</strong></span>
               <span>•</span>
-              <span>Date: {new Date(liveClass.scheduledDate).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
+              <span>Date: {new Date(liveClass.scheduledDate).toLocaleDateString("en-IN", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
               <span>•</span>
-              <span>Time: {new Date(liveClass.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(liveClass.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>Time: {new Date(liveClass.startTime).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })} - {new Date(liveClass.endTime).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</span>
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap relative z-10 shrink-0 self-end md:self-auto">
-          {liveClass.status === "COMPLETED" ? (
+          {liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) ? (
             <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-mono text-xs font-bold border border-slate-200 shadow-2xs">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>Session Completed</span>
@@ -571,8 +571,8 @@ export default function LiveClassDetailClient({
                   </div>
                   <div className="flex justify-between items-center py-1.5">
                     <span className="text-slate-500">Session Room State:</span>
-                    <strong className={`font-bold ${liveClass.status === "LIVE" ? "text-rose-600" : liveClass.status === "COMPLETED" ? "text-slate-600" : "text-emerald-600"}`}>
-                      {liveClass.status === "LIVE" ? "Active Live Stream" : liveClass.status === "COMPLETED" ? "Closed / Archived" : "Room Prepped (Scheduled)"}
+                    <strong className={`font-bold ${liveClass.status === "LIVE" ? "text-rose-600" : liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) ? "text-slate-600" : "text-emerald-600"}`}>
+                      {liveClass.status === "LIVE" ? "Active Live Stream" : liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) ? "Closed / Archived" : "Room Prepped (Scheduled)"}
                     </strong>
                   </div>
                 </div>
@@ -659,7 +659,7 @@ export default function LiveClassDetailClient({
                         Cancel Session
                       </button>
                     )}
-                    {liveClass.status === "COMPLETED" && (
+                    {liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) && (
                       <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs space-y-1 w-full">
                         <div className="font-bold flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Session Successfully Concluded
@@ -812,7 +812,7 @@ export default function LiveClassDetailClient({
               </p>
             </div>
 
-            {liveClass.status === "COMPLETED" ? (
+            {liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) ? (
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -895,7 +895,7 @@ export default function LiveClassDetailClient({
                         </td>
 
                         <td className="p-4">
-                          {liveClass.status === "COMPLETED" ? (
+                          {liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) ? (
                             <div className="flex items-center gap-1.5">
                               {(["PRESENT", "LATE", "EXCUSED", "ABSENT"] as const).map((st) => (
                                 <button
@@ -958,7 +958,7 @@ export default function LiveClassDetailClient({
                               <span className="font-bold block text-[10px] text-blue-700 uppercase font-mono">Absence Reason:</span>
                               <p className="line-clamp-2">{existingAtt.excuseReason}</p>
                             </div>
-                          ) : !isApproved && existingAtt && liveClass.status === "COMPLETED" ? (
+                          ) : !isApproved && existingAtt && liveClass.status === "COMPLETED" || ((liveClass as any).isRecurring && Array.isArray((liveClass as any).completedDates) && (liveClass as any).completedDates.length > 0) ? (
                             <button
                               type="button"
                               onClick={async () => {

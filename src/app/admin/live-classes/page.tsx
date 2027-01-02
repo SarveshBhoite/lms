@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { applyRecurringOccurrence } from "@/lib/recurringClass";
 import { Video, Calendar, Users, Clock, ExternalLink } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -65,9 +66,18 @@ export default async function AdminLiveClassesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {classes.map((lc) => (
+                {classes.map((rawLc) => {
+                  const lc = applyRecurringOccurrence(rawLc as any) as typeof rawLc;
+                  return (
                   <tr key={lc.id} className="hover:bg-purple-50/30 transition">
-                    <td className="py-3.5 px-4 font-extrabold text-slate-900">{lc.title}</td>
+                    <td className="py-3.5 px-4 font-extrabold text-slate-900">
+                      <div>{lc.title}</div>
+                      {rawLc.isRecurring && rawLc.isRecurringActive !== false && (
+                        <span className="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-full bg-purple-50 text-[#7C248C] border border-purple-200 text-[9px] font-bold">
+                          ↻ Daily Recurring
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <span className="px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-[#7C248C] text-[10px] font-bold">
                         {lc.sessionType.replace("_", " ")}
@@ -124,7 +134,8 @@ export default async function AdminLiveClassesPage() {
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -759,8 +759,23 @@ export default function TrainerLiveClassesPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredClasses.map((rawLc) => {
             const lc = applyRecurringOccurrence(rawLc as any) as LiveClassItem;
-            const approvedAttCount = lc.attendances?.filter((a) => a.isApproved).length || 0;
-            const pendingAttCount = lc.attendances?.filter((a) => !a.isApproved).length || 0;
+            const activeAtts = (() => {
+              const all = lc.attendances || [];
+              if (!(rawLc as any).isRecurring) return all;
+              const now = new Date();
+              const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+              const completedDays: string[] = Array.isArray((rawLc as any).completedDates)
+                ? (rawLc as any).completedDates
+                : [];
+              const targetKey = completedDays.includes(todayKey)
+                ? todayKey
+                : completedDays.length > 0
+                ? completedDays[completedDays.length - 1]
+                : todayKey;
+              return all.filter((a: any) => !a.sessionDate || a.sessionDate === targetKey || a.sessionDate === "default");
+            })();
+            const approvedAttCount = activeAtts.filter((a) => a.isApproved).length || 0;
+            const pendingAttCount = activeAtts.filter((a) => !a.isApproved).length || 0;
             const isCourseClass = Boolean(lc.courseId || lc.course);
             const batchCount = lc.batchIds && lc.batchIds.length > 0 ? lc.batchIds.length : 1;
             const isCompleted = lc.status === "COMPLETED";
