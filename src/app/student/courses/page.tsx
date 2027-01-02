@@ -12,6 +12,12 @@ export default async function StudentCoursesPage() {
 
   const studentId = session.userId;
 
+  // Auto-start UPCOMING batches whose startDate has arrived
+  await prisma.batch.updateMany({
+    where: { status: "UPCOMING", startDate: { lte: new Date() } },
+    data: { status: "ONGOING" },
+  });
+
   const [enrollments, courseProgresses, completedLessonProgress] = await Promise.all([
     prisma.enrollment.findMany({
       where: { userId: studentId, status: { in: ["ACTIVE", "COMPLETED"] }, course: { status: "PUBLISHED" } },

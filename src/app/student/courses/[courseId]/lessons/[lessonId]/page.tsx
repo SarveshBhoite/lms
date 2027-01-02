@@ -20,12 +20,21 @@ export default async function StudentLessonViewPage({
   const enrollment = await prisma.enrollment.findFirst({
     where: { userId: studentId, courseId, status: { in: ["ACTIVE", "COMPLETED"] } },
     include: {
-      batch: { select: { mode: true, sourceCourseId: true } },
+      batch: { select: { mode: true, sourceCourseId: true, status: true, startDate: true } },
     },
   });
 
   if (!enrollment && session.role !== "ADMIN") {
     redirect("/unauthorized");
+  }
+
+  // Block students from opening lessons before their assigned batch has started
+  if (
+    session.role === "STUDENT" &&
+    enrollment?.batch &&
+    (enrollment.batch.status === "UPCOMING" || new Date(enrollment.batch.startDate) > new Date())
+  ) {
+    redirect(`/student/courses/${courseId}`);
   }
 
   // For RECORDED batches linked to a previous/source course, serve lessons/recordings from sourceCourseId

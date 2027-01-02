@@ -9,6 +9,12 @@ export default async function AdminBatchesPage() {
     redirect("/login");
   }
 
+  // Auto-start UPCOMING batches whose startDate has arrived
+  await prisma.batch.updateMany({
+    where: { status: "UPCOMING", startDate: { lte: new Date() } },
+    data: { status: "ONGOING" },
+  });
+
   const [batches, courses, trainers, students] = await Promise.all([
     prisma.batch.findMany({
       include: {

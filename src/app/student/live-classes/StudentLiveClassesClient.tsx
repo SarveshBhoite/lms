@@ -332,7 +332,39 @@ export default function StudentLiveClassesClient({
       {/* Grid of Classes */}
       {filteredClasses.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClasses.map((lc) => {
+          {filteredClasses.map((rawLc) => {
+            const lc = (() => {
+              const r = rawLc as any;
+              if (!r.isRecurring || r.isRecurringActive === false) return rawLc;
+              const days: number[] = Array.isArray(r.recurringDays) && r.recurringDays.length > 0
+                ? r.recurringDays
+                : [1, 2, 3, 4, 5, 6];
+              const skipped: string[] = Array.isArray(r.skippedDates) ? r.skippedDates : [];
+              const baseStart = new Date(rawLc.startTime);
+              const baseEnd = new Date(rawLc.endTime);
+              const now = new Date();
+              for (let offset = 0; offset < 14; offset++) {
+                const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+                const y = candidate.getFullYear();
+                const m = String(candidate.getMonth() + 1).padStart(2, "0");
+                const d = String(candidate.getDate()).padStart(2, "0");
+                const dateKey = `${y}-${m}-${d}`;
+                if (!days.includes(candidate.getDay()) || skipped.includes(dateKey)) continue;
+                const candStart = new Date(candidate);
+                candStart.setHours(baseStart.getHours(), baseStart.getMinutes(), 0, 0);
+                const candEnd = new Date(candidate);
+                candEnd.setHours(baseEnd.getHours(), baseEnd.getMinutes(), 0, 0);
+                if (candEnd.getTime() > now.getTime()) {
+                  return {
+                    ...rawLc,
+                    scheduledDate: candidate.toISOString(),
+                    startTime: candStart.toISOString(),
+                    endTime: candEnd.toISOString(),
+                  };
+                }
+              }
+              return rawLc;
+            })();
             const timeInfo = getSessionTimeInfo(lc);
             const attendance = lc.attendances[0];
             const isCourseClass = Boolean(lc.courseId || lc.course);
@@ -385,6 +417,21 @@ export default function StudentLiveClassesClient({
                       {isCourseClass ? "Course Class" : "Cohort Session"}
                     </span>
                   </div>
+
+                  {(lc as any).isRecurring && (lc as any).isRecurringActive !== false && (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-[#7C248C] border border-purple-200 text-[10px] font-bold">
+                      <span>↻ Daily Recurring</span>
+                      {Array.isArray((lc as any).recurringDays) && (lc as any).recurringDays.length > 0 && (
+                        <span className="font-mono opacity-80">
+                          •{" "}
+                          {(lc as any).recurringDays
+                            .map((d: number) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d])
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Title & Context */}
                   <div>
